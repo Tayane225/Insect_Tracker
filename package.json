@@ -1,0 +1,19 @@
+{
+  "name": "atlas-insect-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "ATLAS — Simulated vision-guided insect tracker (EN/FR)",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/core.test.js tests/i18n.test.js",
+    "test:e2e": "python tests/e2e.py",
+    "demo:en": "python tests/record_demo.py en",
+    "demo:fr": "python tests/record_demo.py fr"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
+
+

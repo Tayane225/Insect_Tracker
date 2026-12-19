@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en" data-locale="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ATLAS — Project dossier</title>
+  <meta name="description" content="ATLAS project dossier: a bilingual simulated vision-guided insect tracker for AIE401.">
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/dossier.css">
+</head>
+<body class="dossier-body">
+  <a class="skip-link" href="#main" data-en="Skip to content" data-fr="Aller au contenu">Skip to content</a>
+
+  <header class="dossier-top">
+    <a class="dossier-brand" href="index.html">
+      <span class="dossier-brand__mark" aria-hidden="true">A</span>
+      <span>
+        <strong>ATLAS</strong>
+        <small data-en="Project dossier" data-fr="Dossier de projet">Project dossier</small>
+      </span>
+    </a>
+    <nav class="dossier-nav" aria-label="Dossier">
+      <a href="#overview" data-en="Overview" data-fr="Vue d’ensemble">Overview</a>
+      <a href="#architecture" data-en="Architecture" data-fr="Architecture">Architecture</a>
+      <a href="#results" data-en="Results" data-fr="Résultats">Results</a>
+      <a href="#method" data-en="Method" data-fr="Méthode">Method</a>
+      <a href="#reproduce" data-en="Reproduce" data-fr="Reproduire">Reproduce</a>
+    </nav>
+    <div class="dossier-actions">
+      <div class="dossier-lang" role="group" aria-label="Language / Langue">
+        <button type="button" data-locale-button="en" aria-pressed="true">EN</button>
+        <button type="button" data-locale-button="fr" aria-pressed="false">FR</button>
+      </div>
+      <button type="button" class="dossier-btn" id="printBtn" data-en="Print / PDF" data-fr="Imprimer / PDF">Print / PDF</button>
+      <a class="dossier-btn dossier-btn--accent" href="index.html" data-en="Open simulator" data-fr="Ouvrir le simulateur">Open simulator</a>
+    </div>
+  </header>
+
+  <main id="main" class="dossier-main">
+    <section class="dossier-hero" aria-labelledby="dossierTitle">
+      <div class="dossier-hero__copy">
+        <p class="dossier-kicker" data-en="AIE401 · Project dossier · Simulation 04" data-fr="AIE401 · Dossier de projet · Simulation 04">AIE401 · Project dossier · Simulation 04</p>
+        <h1 id="dossierTitle" data-en="A pan-tilt camera that finds, follows and centres flying insects." data-fr="Une caméra panoramique-inclinaison qui détecte, suit et centre des insectes volants.">A pan-tilt camera that finds, follows and centres flying insects.</h1>
+        <p class="dossier-lede" data-en="ATLAS is a self-contained, bilingual simulation of a vision-guided optical tracking station. A procedural field is rendered through a simulated sensor, insects are detected from pixels alone, a Kalman tracker maintains identity through occlusion, and two PID loops aim the camera so the selected subject stays centred." data-fr="ATLAS est une simulation autonome et bilingue d’une station de suivi optique guidée par la vision. Un champ procédural est rendu à travers un capteur simulé, les insectes sont détectés uniquement à partir des pixels, un suiveur de Kalman maintient l’identité à travers les occultations, et deux boucles PID orientent la caméra pour garder le sujet sélectionné au centre.">ATLAS is a self-contained, bilingual simulation of a vision-guided optical tracking station. A procedural field is rendered through a simulated sensor, insects are detected from pixels alone, a Kalman tracker maintains identity through occlusion, and two PID loops aim the camera so the selected subject stays centred.</p>
+        <div class="dossier-hero__actions">
+          <a class="dossier-btn dossier-btn--accent dossier-btn--large" href="index.html" data-en="Launch the station" data-fr="Lancer la station">Launch the station</a>
+          <a class="dossier-btn dossier-btn--large" href="#results" data-en="See measured results" data-fr="Voir les résultats mesurés">See measured results</a>
+        </div>
+      </div>
+      <aside class="dossier-hero__panel" aria-label="Key results">
+        <p class="dossier-panel-label" data-en="Measured on the reference run" data-fr="Mesuré sur l’exécution de référence">Measured on the reference run</p>
+        <div class="dossier-hero__metric"><strong>0.84</strong><span data-en="MOTA · multi-object tracking accuracy" data-fr="MOTA · précision de suivi multi-objets">MOTA · multi-object tracking accuracy</span></div>
+        <div class="dossier-hero__metric"><strong>92.2<span>%</span></strong><span data-en="centre-lock time on the selected target" data-fr="temps de verrouillage au centre sur la cible choisie">centre-lock time on the selected target</span></div>
+        <div class="dossier-hero__metric"><strong>0.87</strong><span data-en="mAP@0.5 · pixel-only detection" data-fr="mAP@0.5 · détection à partir des pixels">mAP@0.5 · pixel-only detection</span></div>
+        <div class="dossier-hero__metric"><strong>135</strong><span data-en="automated checks · 61 Node, 26 browser, 48 E2E" data-fr="vérifications automatisées · 61 Node, 26 navigateur, 48 E2E">automated checks · 61 Node, 26 browser, 48 E2E</span></div>
+        <p class="dossier-hero__note" data-en="Reference run: 20 s, meadow scenario, 1280 × 720 sensor, headless Chromium. Values vary with scene and hardware." data-fr="Exécution de référence : 20 s, scénario prairie, capteur 1280 × 720, Chromium sans interface. Les valeurs varient selon la scène et le matériel.">Reference run: 20 s, meadow scenario, 1280 × 720 sensor, headless Chromium. Values vary with scene and hardware.</p>
+      </aside>
+    </section>
+
+    <section class="dossier-abstract" aria-labelledby="abstractTitle">
+      <div class="dossier-section-head">
+        <span class="dossier-index">00</span>
+        <h2 id="abstractTitle" data-en="Executive summary" data-fr="Résumé exécutif">Executive summary</h2>
+      </div>
+      <div class="dossier-abstract__grid">
+        <p data-en="The brief asked for a working optical tracking station, not a concept. ATLAS therefore ships as a complete browser application: a procedural field with five insect species, a physically plausible pan-tilt sensor, a detector that reads the rendered frame rather than ground truth, a multi-object tracker, a two-axis controller, a live metrics bench, a bilingual interface and a reproducible test suite." data-fr="Le mandat demandait une station de suivi optique fonctionnelle, pas un concept. ATLAS est donc livré comme une application navigateur complète : un champ procédural avec cinq espèces d’insectes, un capteur panoramique-inclinaison plausible, un détecteur qui lit l’image rendue plutôt que la vérité terrain, un suiveur multi-objets, un contrôleur à deux axes, un banc de mesures en direct, une interface bilingue et une suite de tests reproductible.">The brief asked for a working optical tracking station, not a concept. ATLAS therefore ships as a complete browser application: a procedural field with five insect species, a physically plausible pan-tilt sensor, a detector that reads the rendered frame rather than ground truth, a multi-object tracker, a two-axis controller, a live metrics bench, a bilingual interface and a reproducible test suite.</p>
+        <p data-en="The system runs immediately with no external dependencies. Detection is exact-background-plate subtraction at 480 × 270, followed by residual thresholding, morphology, connected components and shape gates. Tracking combines constant-velocity Kalman filters, Hungarian assignment and a SORT-style lifecycle. Control uses separate pan and tilt PID loops with derivative filtering, conditional anti-windup, deadband, velocity feed-forward and a latency-aware actuator model. Every claim in this dossier is measured by the same code that drives the interface." data-fr="Le système fonctionne immédiatement sans dépendance externe. La détection repose sur la soustraction exacte d’une plaque de fond à 480 × 270, suivie d’un seuillage du résidu, d’une morphologie, de composantes connexes et de filtres de forme. Le suivi combine des filtres de Kalman à vitesse constante, une affectation hongroise et un cycle de vie de type SORT. Le contrôle utilise des boucles PID distinctes pour le panoramique et l’inclinaison, avec filtrage de la dérivée, anti-emballement conditionnel, zone morte, anticipation de vitesse et un modèle d’actionneur tenant compte de la latence. Chaque affirmation de ce dossier est mesurée par le même code que celui qui pilote l’interface.">The system runs immediately with no external dependencies. Detection is exact-background-plate subtraction at 480 × 270, followed by residual thresholding, morphology, connected components and shape gates. Tracking combines constant-velocity Kalman filters, Hungarian assignment and a SORT-style lifecycle. Control uses separate pan and tilt PID loops with derivative filtering, conditional anti-windup, deadband, velocity feed-forward and a latency-aware actuator model. Every claim in this dossier is measured by the same code that drives the interface.</p>
+      </div>
+      <div class="dossier-callout">
+        <strong data-en="Design rule" data-fr="Règle de conception">Design rule</strong>
+        <p data-en="The detector never receives the simulator’s subject list. It receives pixels, a camera pose and a background plate. Ground truth is used only to score the result. The optional oracle mode exists for debugging and is labelled as such in the interface." data-fr="Le détecteur ne reçoit jamais la liste des sujets du simulateur. Il reçoit des pixels, une pose de caméra et une plaque de fond. La vérité terrain sert uniquement à évaluer le résultat. Le mode oracle optionnel existe pour le débogage et est identifié comme tel dans l’interface.">The detector never receives the simulator’s subject list. It receives pixels, a camera pose and a background plate. Ground truth is used only to score the result. The optional oracle mode exists for debugging and is labelled as such in the interface.</p>
+      </div>
+    </section>
+
+    <div class="dossier-layout">
+      <aside class="dossier-toc" aria-labelledby="tocTitle">
+        <p class="dossier-panel-label" id="tocTitle" data-en="Contents" data-fr="Sommaire">Contents</p>
+        <ol>
+          <li><a href="#overview" data-en="01 · Problem and objectives" data-fr="01 · Problème et objectifs">01 · Problem and objectives</a></li>
+          <li><a href="#architecture" data-en="02 · System architecture" data-fr="02 · Architecture du système">02 · System architecture</a></li>
+          <li><a href="#world" data-en="03 · Simulated world" data-fr="03 · Monde simulé">03 · Simulated world</a></li>
+          <li><a href="#detection" data-en="04 · Detection pipeline" data-fr="04 · Chaîne de détection">04 · Detection pipeline</a></li>
+          <li><a href="#tracking" data-en="05 · Tracking" data-fr="05 · Suivi">05 · Tracking</a></li>
+          <li><a href="#control" data-en="06 · Camera control" data-fr="06 · Contrôle caméra">06 · Camera control</a></li>
+          <li><a href="#method" data-en="07 · Evaluation method" data-fr="07 · Méthode d’évaluation">07 · Evaluation method</a></li>
+          <li><a href="#results" data-en="08 · Results" data-fr="08 · Résultats">08 · Results</a></li>
+          <li><a href="#robustness" data-en="09 · Robustness" data-fr="09 · Robustesse">09 · Robustness</a></li>
+          <li><a href="#sprints" data-en="10 · Sprint delivery" data-fr="10 · Livraison par sprints">10 · Sprint delivery</a></li>
+          <li><a href="#limits" data-en="11 · Limits and next steps" data-fr="11 · Limites et suites">11 · Limits and next steps</a></li>
+          <li><a href="#reproduce" data-en="12 · Reproducibility" data-fr="12 · Reproductibilité">12 · Reproducibility</a></li>
+          <li><a href="#glossary" data-en="13 · Glossary and references" data-fr="13 · Glossaire et références">13 · Glossary and references</a></li>
+        </ol>
+        <div class="dossier-toc__note">
+          <span data-en="Interface languages" data-fr="Langues de l’interface">Interface languages</span>
+          <strong>English · Français</strong>
+        </div>
+      </aside>
+
+      <article class="dossier-article">
+        <section id="overview" class="dossier-section">
+          <div class="dossier-section-head">
+            <span class="dossier-index">01</span>
+            <h2 data-en="Problem and objectives" data-fr="Problème et objectifs">Problem and objectives</h2>
+          </div>
+          <p data-en="A camera on a two-axis mount must acquire a small, fast and erratically moving flying insect, keep it inside a narrow field of view, and report what it sees in a way an operator can trust. The difficulty is not any single component: it is the coupling between perception, identity, prediction and actuation. A detection that arrives one frame late becomes a control error. A track that switches identity becomes a camera that chases the wrong subject. A controller that ignores actuator latency oscillates around the target instead of settling on it." data-fr="Une caméra montée sur un support à deux axes doit acquérir un insecte volant petit, rapide et imprévisible, le garder dans un champ de vision étroit et présenter ce qu’elle voit d’une manière fiable pour l’opérateur. La difficulté ne réside pas dans un seul composant : elle est dans le couplage entre perception, identité, prédiction et actionnement. Une détection en retard d’une image devient une erreur de contrôle. Une piste qui change d’identité devient une caméra qui poursuit le mauvais sujet. Un contrôleur qui ignore la latence de l’actionneur oscille autour de la cible au lieu de s’y stabiliser.">A camera on a two-axis mount must acquire a small, fast and erratically moving flying insect, keep it inside a narrow field of view, and report what it sees in a way an operator can trust. The difficulty is not any single component: it is the coupling between perception, identity, prediction and actuation. A detection that arrives one frame late becomes a control error. A track that switches identity becomes a camera that chases the wrong subject. A controller that ignores actuator latency oscillates around the target instead of settling on it.</p>
+          <p data-en="The project therefore has four measurable objectives. They are stated here exactly as they are evaluated later." data-fr="Le projet comporte donc quatre objectifs mesurables. Ils sont énoncés ici exactement tels qu’ils sont évalués plus loin.">The project therefore has four measurable objectives. They are stated here exactly as they are evaluated later.</p>
+          <div class="dossier-cards dossier-cards--four">
+            <div class="dossier-card">
+              <span class="dossier-card__no">O1</span>
+              <h3 data-en="Detect from pixels" data-fr="Détecter à partir des pixels">Detect from pixels</h3>
+              <p data-en="Recover every visible insect in the current frame without consulting ground truth, with high precision and recall at IoU 0.5." data-fr="Retrouver chaque insecte visible de l’image courante sans consulter la vérité terrain, avec une précision et un rappel élevés à IoU 0,5.">Recover every visible insect in the current frame without consulting ground truth, with high precision and recall at IoU 0.5.</p>
+            </div>
+            <div class="dossier-card">
+              <span class="dossier-card__no">O2</span>
+              <h3 data-en="Maintain identity" data-fr="Maintenir l’identité">Maintain identity</h3>
+              <p data-en="Associate detections across frames, coast through short occlusions and avoid identity switches when several insects cross the field." data-fr="Associer les détections entre les images, traverser les courtes occultations et éviter les changements d’identité lorsque plusieurs insectes se croisent dans le champ.">Associate detections across frames, coast through short occlusions and avoid identity switches when several insects cross the field.</p>
+            </div>
+            <div class="dossier-card">
+              <span class="dossier-card__no">O3</span>
+              <h3 data-en="Centre the target" data-fr="Centrer la cible">Centre the target</h3>
+              <p data-en="Drive the pan-tilt mount so the selected subject remains near the optical axis, with bounded overshoot and a settling time under one second." data-fr="Piloter le support panoramique-inclinaison pour que le sujet choisi reste près de l’axe optique, avec un dépassement borné et un temps de stabilisation inférieur à une seconde.">Drive the pan-tilt mount so the selected subject remains near the optical axis, with bounded overshoot and a settling time under one second.</p>
+            </div>
+            <div class="dossier-card">
+              <span class="dossier-card__no">O4</span>
+              <h3 data-en="Prove it" data-fr="Le prouver">Prove it</h3>
+              <p data-en="Expose precision, recall, mAP, MOTA, MOTP, ID switches, centre error, lock ratio, latency and frame rate, and back them with automated tests." data-fr="Exposer la précision, le rappel, le mAP, le MOTA, le MOTP, les changements d’identité, l’erreur de centrage, le taux de verrouillage, la latence et la cadence, et les étayer par des tests automatisés.">Expose precision, recall, mAP, MOTA, MOTP, ID switches, centre error, lock ratio, latency and frame rate, and back them with automated tests.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="architecture" class="dossier-section">
+          <div class="dossier-section-head">
+            <span class="dossier-index">02</span>
+            <h2 data-en="System architecture" data-fr="Architecture du système">System architecture</h2>
+          </div>
+          <p data-en="ATLAS is a single-page application written in dependency-free ES modules. The simulation advances on a fixed display loop; each rendered frame produces one fresh sensor capture, one detector pass and one control update. The renderer is split into three targets: the full-resolution display sensor, the detector-resolution sensor and the background plate used by the detector." data-fr="ATLAS est une application monopage écrite en modules ES sans dépendance. La simulation avance sur une boucle d’affichage ; chaque image rendue produit une nouvelle capture du capteur, une passe de détection et une mise à jour du contrôle. Le moteur de rendu est divisé en trois cibles : le capteur d’affichage en pleine résolution, le capteur à la résolution du détecteur et la plaque de fond utilisée par le détecteur.">ATLAS is a single-page application written in dependency-free ES modules. The simulation advances on a fixed display loop; each rendered frame produces one fresh sensor capture, one detector pass and one control update. The renderer is split into three targets: the full-resolution display sensor, the detector-resolution sensor and the background plate used by the detector.</p>
+
+          <div class="dossier-pipeline" aria-label="Processing pipeline">
+            <div class="dossier-node"><span>01</span><strong data-en="Scene" data-fr="Scène">Scene</strong><small data-en="5 species · wind · occlusion" data-fr="5 espèces · vent · occlusion">5 species · wind · occlusion</small></div>
+            <div class="dossier-arrow" aria-hidden="true">→</div>
+            <div class="dossier-node"><span>02</span><strong data-en="Sensor" data-fr="Capteur">Sensor</strong><small data-en="pan-tilt · noise · IR" data-fr="pan-tilt · bruit · IR">pan-tilt · noise · IR</small></div>
+            <div class="dossier-arrow" aria-hidden="true">→</div>
+            <div class="dossier-node dossier-node--accent"><span>03</span><strong data-en="Detector" data-fr="Détecteur">Detector</strong><small data-en="plate subtraction · gates" data-fr="soustraction · filtres">plate subtraction · gates</small></div>
+            <div class="dossier-arrow" aria-hidden="true">→</div>
+            <div class="dossier-node"><span>04</span><strong data-en="Tracker" data-fr="Suiveur">Tracker</strong><small data-en="Kalman · Hungarian" data-fr="Kalman · hongroise">Kalman · Hungarian</small></div>
+            <div class="dossier-arrow" aria-hidden="true">→</div>
+            <div class="dossier-node"><span>05</span><strong data-en="Controller" data-fr="Contrôleur">Controller</strong><small data-en="PID · feed-forward" data-fr="PID · anticipation">PID · feed-forward</small></div>
+            <div class="dossier-arrow" aria-hidden="true">→</div>
+            <div class="dossier-node"><span>06</span><strong data-en="Camera" data-fr="Caméra">Camera</strong><small data-en="latency · limits" data-fr="latence · limites">latency · limits</small></div>
+          </div>
+          <p class="dossier-caption" data-en="Figure 1. The perception–action loop. The camera block closes the loop back into the scene and sensor." data-fr="Figure 1. La boucle perception–action. Le bloc caméra referme la boucle vers la scène et le capteur.">Figure 1. The perception–action loop. The camera block closes the loop back into the scene and sensor.</p>
+
+          <div class="dossier-split">
+            <div>
+              <h3 data-en="Module boundaries" data-fr="Frontières des modules">Module boundaries</h3>
+              <ul class="dossier-list">
+                <li><code>scene.js</code><span data-en="Procedural subjects, wind, occluders and ground truth." data-fr="Sujets procéduraux, vent, occultants et vérité terrain.">Procedural subjects, wind, occluders and ground truth.</span></li>
+                <li><code>renderer.js</code><span data-en="Sensor, detector and display rendering from one shared frame." data-fr="Rendu du capteur, du détecteur et de l’affichage à partir d’une image partagée.">Sensor, detector and display rendering from one shared frame.</span></li>
+                <li><code>detector.js</code><span data-en="Background plate, residual, morphology, components and gates." data-fr="Plaque de fond, résidu, morphologie, composantes et filtres.">Background plate, residual, morphology, components and gates.</span></li>
+                <li><code>tracker.js</code><span data-en="Tracks, gating, assignment, confirmation and coasting." data-fr="Pistes, portes, affectation, confirmation et poursuite à l’aveugle.">Tracks, gating, assignment, confirmation and coasting.</span></li>
+                <li><code>controller.js</code><span data-en="Target selection, prediction, PID and search behaviour." data-fr="Sélection de cible, prédiction, PID et comportement de recherche.">Target selection, prediction, PID and search behaviour.</span></li>
+                <li><code>metrics.js</code><span data-en="Detection, tracking and control evaluation." data-fr="Évaluation de la détection, du suivi et du contrôle.">Detection, tracking and control evaluation.</span></li>
+              </ul>
+            </div>
+            <div>
+              <h3 data-en="Runtime guarantees" data-fr="Garanties d’exécution">Runtime guarantees</h3>
+              <ul class="dossier-list dossier-list--check">
+                <li data-en="One simulation step and one sensor capture per rendered frame." data-fr="Une étape de simulation et une capture du capteur par image rendue.">One simulation step and one sensor capture per rendered frame.</li>
+                <li data-en="No stale-frame detection: the detector reads the frame it was just given." data-fr="Aucune détection sur une image périmée : le détecteur lit l’image qu’il vient de recevoir.">No stale-frame detection: the detector reads the frame it was just given.</li>
+                <li data-en="Detector resolution is independent of display resolution." data-fr="La résolution du détecteur est indépendante de celle de l’affichage.">Detector resolution is independent of display resolution.</li>
+                <li data-en="Camera commands queue against a latency model instead of teleporting the mount." data-fr="Les commandes caméra sont mises en file selon un modèle de latence au lieu de téléporter le support.">Camera commands queue against a latency model instead of teleporting the mount.</li>
+                <li data-en="All evaluation is computed online and can be reset without reloading." data-fr="Toute l’évaluation est calculée en ligne et peut être réinitialisée sans recharger.">All evaluation is computed online and can be reset without reloading.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="world" class="dossier-section">
+          <div class="dossier-section-head">
+            <span class="dossier-index">03</span>
+            <h2 data-en="Simulated world" data-fr="Monde simulé">Simulated world</h2>
+          </div>
+          <p data-en="The world is a 164° × 54° angular field containing five species with distinct size, speed, agility and wingbeat. Movement is a steering model: each insect picks a new aim point every few seconds, accelerates toward it, and adds a species-specific lateral wander. Wind, leaf sway and multi-leaf clusters create occlusion that the detector cannot see through and the tracker must survive. Five scenarios vary light, population, wind and clutter: meadow, hedge, dusk, night and greenhouse." data-fr="Le monde est un champ angulaire de 164° × 54° contenant cinq espèces aux tailles, vitesses, agilités et battements d’ailes distincts. Le mouvement suit un modèle de pilotage : chaque insecte choisit une nouvelle cible toutes les quelques secondes, accélère vers elle et ajoute une dérive latérale propre à l’espèce. Le vent, le balancement des feuilles et les grappes de feuilles créent des occultations que le détecteur ne peut pas traverser et que le suiveur doit surmonter. Cinq scénarios varient la lumière, la population, le vent et l’encombrement : prairie, haie, crépuscule, nuit et serre.">The world is a 164° × 54° angular field containing five species with distinct size, speed, agility and wingbeat. Movement is a steering model: each insect picks a new aim point every few seconds, accelerates toward it, and adds a species-specific lateral wander. Wind, leaf sway and multi-leaf clusters create occlusion that the detector cannot see through and the tracker must survive. Five scenarios vary light, population, wind and clutter: meadow, hedge, dusk, night and greenhouse.</p>
+          <div class="dossier-table-wrap">
+            <table class="dossier-table">
+              <caption data-en="Table 1. Species parameters used by the simulation." data-fr="Tableau 1. Paramètres des espèces utilisés par la simulation.">Table 1. Species parameters used by the simulation.</caption>
+              <thead>
+                <tr>
+                  <th data-en="Species" data-fr="Espèce">Species</th>
+                  <th data-en="Body size" data-fr="Taille du corps">Body size</th>
+                  <th data-en="Cruise speed" data-fr="Vitesse de croisière">Cruise speed</th>
+                  <th data-en="Agility" data-fr="Agilité">Agility</th>
+                  <th data-en="Wingbeat" data-fr="Battement">Wingbeat</th>
+                  <th data-en="Behaviour" data-fr="Comportement">Behaviour</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td data-en="Bee" data-fr="Abeille">Bee</td><td>0.58°</td><td>46 °/s</td><td>7.5</td><td>11 Hz</td><td data-en="Direct, moderate turns" data-fr="Direct, virages modérés">Direct, moderate turns</td></tr>
+                <tr><td data-en="Moth" data-fr="Papillon de nuit">Moth</td><td>1.02°</td><td>24 °/s</td><td>3.4</td><td>7 Hz</td><td data-en="Slow, wandering" data-fr="Lent, erratique">Slow, wandering</td></tr>
+                <tr><td data-en="Fly" data-fr="Mouche">Fly</td><td>0.44°</td><td>64 °/s</td><td>13.0</td><td>18 Hz</td><td data-en="Fast, sharp turns" data-fr="Rapide, virages brusques">Fast, sharp turns</td></tr>
+                <tr><td data-en="Butterfly" data-fr="Papillon">Butterfly</td><td>1.38°</td><td>20 °/s</td><td>4.2</td><td>4.5 Hz</td><td data-en="Large, floating" data-fr="Grand, flottant">Large, floating</td></tr>
+                <tr><td data-en="Hoverfly" data-fr="Syrphe">Hoverfly</td><td>0.52°</td><td>36 °/s</td><td>8.5</td><td>13 Hz</td><td data-en="Hover, dart" data-fr="Vol stationnaire, ruades">Hover, dart</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p data-en="Lighting is not a cosmetic slider. It changes sensor gain, noise, contrast and the detector threshold. At night the interface switches to an IR-style presentation while the detection path continues to operate on the same residual principle. The night scenario still reaches a MOTA of 0.95 in the reference sweep, which is the clearest evidence that low-light operation is real rather than a filter." data-fr="L’éclairage n’est pas un simple curseur cosmétique. Il modifie le gain du capteur, le bruit, le contraste et le seuil du détecteur. La nuit, l’interface passe à une présentation de style infrarouge tandis que la détection continue de fonctionner sur le même principe de résidu. Le scénario nocturne atteint tout de même un MOTA de 0,95 lors de la campagne de référence, ce qui montre que le fonctionnement en faible luminosité est réel et non un simple filtre.">Lighting is not a cosmetic slider. It changes sensor gain, noise, contrast and the detector threshold. At night the interface switches to an IR-style presentation while the detection path continues to operate on the same residual principle. The night scenario still reaches a MOTA of 0.95 in the reference sweep, which is the clearest evidence that low-light operation is real rather than a filter.</p>
+        </section>
+
+        <section id="detection" class="dossier-section">
+          <div class="dossier-section-head">
+            <span class="dossier-index">04</span>
+            <h2 data-en="Detection pipeline" data-fr="Chaîne de détection">Detection pipeline</h2>
+          </div>
+          <p data-en="The detector works at 480 × 270 regardless of the display resolution. It receives three CPU-backed canvases: the current sensor frame, a background plate rendered at the same pose and time, and its own mask buffer. Subtraction is per channel; the maximum absolute residual is kept. This preserves coloured insects against coloured foliage better than a single luminance difference." data-fr="Le détecteur travaille à 480 × 270 quelle que soit la résolution d’affichage. Il reçoit trois canevas en mémoire : l’image courante du capteur, une plaque de fond rendue à la même pose et au même instant, et son propre tampon de masque. La soustraction est effectuée par canal ; le résidu absolu maximal est conservé. Cela préserve mieux les insectes colorés sur un feuillage coloré qu’une simple différence de luminance.">The detector works at 480 × 270 regardless of the display resolution. It receives three CPU-backed canvases: the current sensor frame, a background plate rendered at the same pose and time, and its own mask buffer. Subtraction is per channel; the maximum absolute residual is kept. This preserves coloured insects against coloured foliage better than a single luminance difference.</p>
+
+          <div class="dossier-steps">
+            <div class="dossier-step"><span>1</span><div><strong data-en="Plate subtraction" data-fr="Soustraction de plaque">Plate subtraction</strong><p data-en="D(x,y) = max over RGB of |frame − plate|." data-fr="D(x,y) = max sur RGB de |image − plaque|.">D(x,y) = max over RGB of |frame − plate|.</p></div></div>
+            <div class="dossier-step"><span>2</span><div><strong data-en="Adaptive threshold" data-fr="Seuil adaptatif">Adaptive threshold</strong><p data-en="τ rises with gain and noise: about 9.7 in daylight, 15.2 at night." data-fr="τ augmente avec le gain et le bruit : environ 9,7 le jour, 15,2 la nuit.">τ rises with gain and noise: about 9.7 in daylight, 15.2 at night.</p></div></div>
+            <div class="dossier-step"><span>3</span><div><strong data-en="Morphology" data-fr="Morphologie">Morphology</strong><p data-en="A 3 × 3 box blur followed by a second threshold removes single-pixel sensor noise." data-fr="Un flou 3 × 3 suivi d’un second seuillage élimine le bruit impulsionnel du capteur.">A 3 × 3 box blur followed by a second threshold removes single-pixel sensor noise.</p></div></div>
+            <div class="dossier-step"><span>4</span><div><strong data-en="Components" data-fr="Composantes">Components</strong><p data-en="8-connected labelling with area, centroid and bounding box." data-fr="Étiquetage à 8 connexions avec aire, centroïde et boîte englobante.">8-connected labelling with area, centroid and bounding box.</p></div></div>
+            <div class="dossier-step"><span>5</span><div><strong data-en="Gates" data-fr="Filtres">Gates</strong><p data-en="Area, size, fill, aspect, border, faintness and confidence gates reject clutter." data-fr="Les filtres d’aire, taille, remplissage, aspect, bord, faiblesse et confiance rejettent l’encombrement.">Area, size, fill, aspect, border, faintness and confidence gates reject clutter.</p></div></div>
+            <div class="dossier-step"><span>6</span><div><strong data-en="NMS and world projection" data-fr="NMS et projection monde">NMS and world projection</strong><p data-en="Overlapping components are merged; each survivor is unprojected to az/el and angular size." data-fr="Les composantes qui se chevauchent sont fusionnées ; chaque survivante est reprojetée en az/el et en taille angulaire.">Overlapping components are merged; each survivor is unprojected to az/el and angular size.</p></div></div>
+          </div>
+
+          <div class="dossier-formula">
+            <code>D(x,y) = max<sub>c∈{R,G,B}</sub> |I<sub>c</sub>(x,y) − B<sub>c</sub>(x,y)|</code>
+            <code>mask(x,y) = 1 ⇔ blur(D)(x,y) ≥ τ(lux, gain)</code>
+          </div>
+          <p data-en="Three detector modes are exposed. Hybrid uses plate subtraction with motion support, motion uses inter-frame change only, and oracle reads the simulator ground truth. Oracle is deliberately labelled in the interface and excluded from all reported scores. The default is hybrid." data-fr="Trois modes de détection sont exposés. Hybride utilise la soustraction de plaque avec un appui sur le mouvement, mouvement n’utilise que le changement entre images, et oracle lit la vérité terrain du simulateur. Le mode oracle est volontairement identifié dans l’interface et exclu de tous les scores rapportés. Le mode par défaut est hybride.">Three detector modes are exposed. Hybrid uses plate subtraction with motion support, motion uses inter-frame change only, and oracle reads the simulator ground truth. Oracle is deliberately labelled in the interface and excluded from all reported scores. The default is hybrid.</p>
+          <div class="dossier-two-up">
+            <div class="dossier-mini"><span data-en="Working resolution" data-fr="Résolution de travail">Working resolution</span><strong>480 × 270</strong></div>
+            <div class="dossier-mini"><span data-en="Daylight threshold" data-fr="Seuil de jour">Daylight threshold</span><strong>9.68</strong></div>
+            <div class="dossier-mini"><span data-en="Night threshold" data-fr="Seuil de nuit">Night threshold</span><strong>15.21</strong></div>
+            <div class="dossier-mini"><span data-en="Direct detection cost" data-fr="Coût direct de détection">Direct detection cost</span><strong>8–12 ms</strong></div>
+          </div>
+        </section>
+
+        <section id="tracking" class="dossier-section">
+          <div class="dossier-section-head">
+            <span class="dossier-index">05</span>
+            <h2 data-en="Tracking" data-fr="Suivi">Tracking</h2>
+          </div>
+          <p data-en="Each track carries a constant-velocity Kalman filter on azimuth and elevation. The state is [az, el, vaz, vel]. Process noise is expressed as an acceleration spectral density, which lets the filter change heading between frames instead of locking onto a stale velocity. That single modelling choice was the largest measured improvement in the project: the same detector and scenarios moved from a MOTA near 0.47 to 0.84, and identity switches fell to zero in the reference run." data-fr="Chaque piste porte un filtre de Kalman à vitesse constante sur l’azimut et l’élévation. L’état est [az, el, vaz, vel]. Le bruit de procédé est exprimé comme une densité spectrale d’accélération, ce qui permet au filtre de changer de cap entre les images au lieu de se verrouiller sur une vitesse périmée. Ce seul choix de modélisation constitue la plus grande amélioration mesurée du projet : avec le même détecteur et les mêmes scénarios, le MOTA est passé d’environ 0,47 à 0,84 et les changements d’identité sont tombés à zéro lors de l’exécution de référence.">Each track carries a constant-velocity Kalman filter on azimuth and elevation. The state is [az, el, vaz, vel]. Process noise is expressed as an acceleration spectral density, which lets the filter change heading between frames instead of locking onto a stale velocity. That single modelling choice was the largest measured improvement in the project: the same detector and scenarios moved from a MOTA near 0.47 to 0.84, and identity switches fell to zero in the reference run.</p>
+
+          <div class="dossier-formula">
+            <code>x<sub>k</sub> = [az, el, vaz, vel]<sup>T</sup></code>
+            <code>x<sub>k+1</sub> = F x<sub>k</sub> + w, &nbsp; Q = q · G(dt)</code>
+          </div>
+          <p data-en="Association is a Hungarian assignment on a cost that combines angular distance, size similarity and colour similarity. A gate expands while a track has been unseen, so a briefly occluded insect can be reacquired. Tracks confirm after three hits and coast for 0.95 s before deletion. Confirmed tracks are exposed to the target selector, which supports confidence, centre, largest, oldest and manual policies." data-fr="L’association est une affectation hongroise sur un coût qui combine distance angulaire, similarité de taille et similarité de couleur. Une porte s’élargit lorsqu’une piste n’a pas été vue, afin qu’un insecte brièvement occulté puisse être réacquiss. Les pistes se confirment après trois détections et poursuivent à l’aveugle pendant 0,95 s avant d’être supprimées. Les pistes confirmées sont exposées au sélecteur de cible, qui prend en charge les politiques confiance, centre, plus grand, plus ancien et manuel.">Association is a Hungarian assignment on a cost that combines angular distance, size similarity and colour similarity. A gate expands while a track has been unseen, so a briefly occluded insect can be reacquired. Tracks confirm after three hits and coast for 0.95 s before deletion. Confirmed tracks are exposed to the target selector, which supports confidence, centre, largest, oldest and manual policies.</p>
+
+          <div class="dossier-split">
+            <div>
+              <h3 data-en="Lifecycle" data-fr="Cycle de vie">Lifecycle</h3>
+              <ol class="dossier-list dossier-list--numbered">
+                <li data-en="Detect: a new component becomes a tentative track." data-fr="Détection : une nouvelle composante devient une piste provisoire.">Detect: a new component becomes a tentative track.</li>
+                <li data-en="Confirm: three associated hits promote it to confirmed." data-fr="Confirmation : trois détections associées la promeuvent en piste confirmée.">Confirm: three associated hits promote it to confirmed.</li>
+                <li data-en="Coast: missing detections advance the prediction without deleting identity." data-fr="Poursuite à l’aveugle : les détections manquantes font avancer la prédiction sans supprimer l’identité.">Coast: missing detections advance the prediction without deleting identity.</li>
+                <li data-en="Retire: after 0.95 s unseen, the track is deleted." data-fr="Retrait : après 0,95 s sans détection, la piste est supprimée.">Retire: after 0.95 s unseen, the track is deleted.</li>
+              </ol>
+            </div>
+            <div>
+              <h3 data-en="Why it holds" data-fr="Pourquoi cela tient">Why it holds</h3>
+              <p data-en="The gate is expressed in degrees, not pixels, so it is invariant to sensor resolution and field of view. Size and colour terms break ties when two insects cross. The filter predicts to the current time before scoring, so a detection captured one frame earlier is compared at the right instant. Tracks are filtered to the current view before scoring to avoid counting off-screen ghosts." data-fr="La porte est exprimée en degrés, et non en pixels ; elle est donc invariante à la résolution du capteur et au champ de vision. Les termes de taille et de couleur départagent deux insectes qui se croisent. Le filtre prédit à l’instant courant avant l’évaluation, afin qu’une détection capturée une image plus tôt soit comparée au bon moment. Les pistes sont filtrées sur la vue courante avant l’évaluation pour éviter de compter des fantômes hors écran.">The gate is expressed in degrees, not pixels, so it is invariant to sensor resolution and field of view. Size and colour terms break ties when two insects cross. The filter predicts to the current time before scoring, so a detection captured one frame earlier is compared at the right instant. Tracks are filtered to the current view before scoring to avoid counting off-screen ghosts.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="control" class="dossier-section">
+          <div class="dossier-section-head">
+            <span class="dossier-index">06</span>
+            <h2 data-en="Camera control" data-fr="Contrôle caméra">Camera control</h2>
+          </div>
+          <p data-en="The controller predicts where the selected insect will be after the actuator latency, then commands pan and tilt rates through separate PID loops. Each loop has a filtered derivative, conditional anti-windup and a small deadband. A velocity feed-forward term supplies most of the steady-state rate needed to follow a moving subject, leaving the PID to correct the residual. The mount itself enforces speed, acceleration and travel limits, and queues commands against a 65 ms latency." data-fr="Le contrôleur prédit où se trouvera l’insecte sélectionné après la latence de l’actionneur, puis commande les vitesses de panoramique et d’inclinaison via des boucles PID distinctes. Chaque boucle dispose d’une dérivée filtrée, d’un anti-emballement conditionnel et d’une petite zone morte. Un terme d’anticipation de vitesse fournit l’essentiel de la vitesse nécessaire pour suivre un sujet mobile, laissant au PID le soin de corriger le résidu. Le support applique lui-même les limites de vitesse, d’accélération et de débattement, et met les commandes en file selon une latence de 65 ms.">The controller predicts where the selected insect will be after the actuator latency, then commands pan and tilt rates through separate PID loops. Each loop has a filtered derivative, conditional anti-windup and a small deadband. A velocity feed-forward term supplies most of the steady-state rate needed to follow a moving subject, leaving the PID to correct the residual. The mount itself enforces speed, acceleration and travel limits, and queues commands against a 65 ms latency.</p>
+
+          <div class="dossier-formula">
+            <code>u(t) = K<sub>p</sub> e(t) + K<sub>i</sub> ∫e dt + K<sub>d</sub> de/dt + α v<sub>target</sub></code>
+            <code>e<sub>pan</sub> = wrap(predicted.az − camera.pan), &nbsp; e<sub>tilt</sub> = predicted.el − camera.tilt</code>
+          </div>
+
+          <div class="dossier-state">
+            <span class="dossier-state__item" data-en="Calibrating" data-fr="Calibrage">Calibrating</span>
+            <span class="dossier-arrow" aria-hidden="true">→</span>
+            <span class="dossier-state__item" data-en="Searching" data-fr="Recherche">Searching</span>
+            <span class="dossier-arrow" aria-hidden="true">→</span>
+            <span class="dossier-state__item dossier-state__item--accent" data-en="Acquiring" data-fr="Acquisition">Acquiring</span>
+            <span class="dossier-arrow" aria-hidden="true">→</span>
+            <span class="dossier-state__item dossier-state__item--good" data-en="Tracking" data-fr="Suivi">Tracking</span>
+            <span class="dossier-arrow" aria-hidden="true">↔</span>
+            <span class="dossier-state__item" data-en="Coasting" data-fr="Poursuite à l’aveugle">Coasting</span>
+          </div>
+          <p class="dossier-caption" data-en="Figure 2. Controller states. Coasting retains the last prediction while the subject is briefly unseen." data-fr="Figure 2. États du contrôleur. La poursuite à l’aveugle conserve la dernière prédiction pendant que le sujet est brièvement invisible.">Figure 2. Controller states. Coasting retains the last prediction while the subject is briefly unseen.</p>
+
+          <div class="dossier-cards dossier-cards--four">
+            <div class="dossier-card"><span class="dossier-card__no" data-en="Kp" data-fr="Kp">Kp</span><strong>5.1 / 5.8</strong><p data-en="Pan / tilt proportional gain." data-fr="Gain proportionnel panoramique / inclinaison.">Pan / tilt proportional gain.</p></div>
+            <div class="dossier-card"><span class="dossier-card__no" data-en="Ki" data-fr="Ki">Ki</span><strong>0.42 / 0.46</strong><p data-en="Integral gain with a bounded accumulator." data-fr="Gain intégral avec accumulateur borné.">Integral gain with a bounded accumulator.</p></div>
+            <div class="dossier-card"><span class="dossier-card__no" data-en="Kd" data-fr="Kd">Kd</span><strong>0.24 / 0.26</strong><p data-en="Filtered derivative gain." data-fr="Gain dérivé filtré.">Filtered derivative gain.</p></div>
+            <div class="dossier-card"><span class="dossier-card__no" data-en="α" data-fr="α">α</span><strong>0.92</strong><p data-en="Feed-forward scale, fading over 0.85 s unseen." data-fr="Échelle d’anticipation, s’estompant après 0,85 s sans détection.">Feed-forward scale, fading over 0.85 s unseen.</p></div>
+          </div>
+        </section>
+
+        <section id="method" class="dossier-section">
+          <div class="dossier-section-head">
+            <span class="dossier-index">07</span>
+            <h2 data-en="Evaluation method" data-fr="Méthode d’évaluation">Evaluation method</h2>
+          </div>
+          <p data-en="Evaluation is online and uses the simulator only as a referee. Detection is scored against visible subjects at the detector timestamp. A detection is a true positive when its box exceeds IoU 0.5 with a ground-truth box after Hungarian matching. Precision, recall and F1 follow directly; AP is the 101-point interpolated area under the precision–recall curve at the same IoU 0.5 threshold." data-fr="L’évaluation est en ligne et n’utilise le simulateur que comme arbitre. La détection est évaluée par rapport aux sujets visibles à l’horodatage du détecteur. Une détection est un vrai positif lorsque sa boîte dépasse IoU 0,5 avec une boîte de vérité terrain après appariement hongrois. La précision, le rappel et le F1 en découlent directement ; l’AP est l’aire interpolée à 101 points sous la courbe précision–rappel au même seuil IoU 0,5.">Evaluation is online and uses the simulator only as a referee. Detection is scored against visible subjects at the detector timestamp. A detection is a true positive when its box exceeds IoU 0.5 with a ground-truth box after Hungarian matching. Precision, recall and F1 follow directly; AP is the 101-point interpolated area under the precision–recall curve at the same IoU 0.5 threshold.</p>
+
+          <div class="dossier-formula">
+            <code>P = TP / (TP + FP), &nbsp; R = TP / (TP + FN), &nbsp; F1 = 2PR / (P + R)</code>
+            <code>MOTA = 1 − (FN + FP + IDSW) / GT</code>
+            <code>MOTP = (1 / |TP|) Σ d<sub>i</sub></code>
+          </div>
+
+          <div class="dossier-table-wrap">
+            <table class="dossier-table">
+              <caption data-en="Table 2. Metrics reported by the application and used in this dossier." data-fr="Tableau 2. Métriques rapportées par l’application et utilisées dans ce dossier.">Table 2. Metrics reported by the application and used in this dossier.</caption>
+              <thead>
+                <tr><th data-en="Metric" data-fr="Métrique">Metric</th><th data-en="Unit" data-fr="Unité">Unit</th><th data-en="Definition" data-fr="Définition">Definition</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Precision</td><td>%</td><td data-en="Fraction of detections that match a visible subject at IoU 0.5." data-fr="Fraction des détections qui correspondent à un sujet visible à IoU 0,5.">Fraction of detections that match a visible subject at IoU 0.5.</td></tr>
+                <tr><td>Recall</td><td>%</td><td data-en="Fraction of visible subjects that receive a matching detection." data-fr="Fraction des sujets visibles qui reçoivent une détection correspondante.">Fraction of visible subjects that receive a matching detection.</td></tr>
+                <tr><td>mAP@0.5</td><td>0–1</td><td data-en="Mean interpolated precision over recall at IoU 0.5." data-fr="Précision interpolée moyenne sur le rappel à IoU 0,5.">Mean interpolated precision over recall at IoU 0.5.</td></tr>
+                <tr><td>MOTA</td><td>0–1</td><td data-en="1 minus the rate of misses, false tracks and identity switches." data-fr="1 moins le taux de manques, de fausses pistes et de changements d’identité.">1 minus the rate of misses, false tracks and identity switches.</td></tr>
+                <tr><td>MOTP</td><td>deg</td><td data-en="Mean angular distance of matched ground-truth/track pairs." data-fr="Distance angulaire moyenne des paires vérité terrain/piste appariées.">Mean angular distance of matched ground-truth/track pairs.</td></tr>
+                <tr><td>IDSW</td><td>count</td><td data-en="Identity changes while the previous track is still active." data-fr="Changements d’identité alors que la piste précédente est encore active.">Identity changes while the previous track is still active.</td></tr>
+                <tr><td>Lock %</td><td>%</td><td data-en="Frames where the target is within 5% of the field width on both axes." data-fr="Images où la cible est à moins de 5 % de la largeur du champ sur les deux axes.">Frames where the target is within 5% of the field width on both axes.</td></tr>
+                <tr><td>Settle</td><td>ms</td><td data-en="Time from acquisition to the first sustained lock." data-fr="Temps entre l’acquisition et le premier verrouillage soutenu.">Time from acquisition to the first sustained lock.</td></tr>
+                <tr><td>Overshoot</td><td>%</td><td data-en="Peak excursion beyond the centre after first crossing, relative to initial error." data-fr="Excursion maximale au-delà du centre après le premier franchissement, par rapport à l’erreur initiale.">Peak excursion beyond the centre after first crossing, relative to initial error.</td></tr>
+                <tr><td>Latency</td><td>ms</td><td data-en="Detector processing time and full display-loop time." data-fr="Temps de traitement du détecteur et temps de boucle d’affichage complet.">Detector processing time and full display-loop time.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p data-en="Tracking is scored against every subject whose centre is inside the sensor frame, including subjects that are temporarily occluded. Coasting is therefore not rewarded with a free pass: a track that is not where the subject is at that instant is a miss, and a track that survives after the subject leaves is a false positive. This is stricter than scoring visible subjects only." data-fr="Le suivi est évalué par rapport à chaque sujet dont le centre se trouve dans l’image du capteur, y compris les sujets temporairement occultés. La poursuite à l’aveugle n’est donc pas exonérée : une piste qui n’est pas là où se trouve le sujet à cet instant est un manque, et une piste qui survit après le départ du sujet est un faux positif. C’est plus strict qu’une évaluation sur les seuls sujets visibles.">Tracking is scored against every subject whose centre is inside the sensor frame, including subjects that are temporarily occluded. Coasting is therefore not rewarded with a free pass: a track that is not where the subject is at that instant is a miss, and a track that survives after the subject leaves is a false positive. This is stricter than scoring visible subjects only.</p>
+        </section>
+
+        <section id="results" class="dossier-section">
+          <div class="dossier-section-head">
+            <span class="dossier-index">08</span>
+            <h2 data-en="Results" data-fr="Résultats">Results</h2>
+          </div>
+          <p data-en="The table below reports a 16-second sweep of all five scenarios in headless Chromium at 1280 × 720. Each row was reset before measurement. Detection uses pixels only; oracle mode is disabled. Values are representative of the current build and will vary slightly with frame timing and seed." data-fr="Le tableau ci-dessous présente une campagne de 16 secondes sur les cinq scénarios dans Chromium sans interface à 1280 × 720. Chaque ligne a été réinitialisée avant la mesure. La détection n’utilise que les pixels ; le mode oracle est désactivé. Les valeurs sont représentatives de la version actuelle et varient légèrement selon la cadence et la graine.">The table below reports a 16-second sweep of all five scenarios in headless Chromium at 1280 × 720. Each row was reset before measurement. Detection uses pixels only; oracle mode is disabled. Values are representative of the current build and will vary slightly with frame timing and seed.</p>
+
+          <div class="dossier-table-wrap">
+            <table class="dossier-table dossier-table--results">
+              <caption data-en="Table 3. Detection and tracking by scenario. P/R/mAP use IoU 0.5." data-fr="Tableau 3. Détection et suivi par scénario. P/R/mAP utilisent IoU 0,5.">Table 3. Detection and tracking by scenario. P/R/mAP use IoU 0.5.</caption>
+              <thead>
+                <tr>
+                  <th data-en="Scenario" data-fr="Scénario">Scenario</th>
+                  <th>P</th><th>R</th><th>F1</th><th>mAP@0.5</th><th>MOTA</th><th>IDSW</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td data-en="Meadow" data-fr="Prairie">Meadow</td><td>0.916</td><td>0.869</td><td>0.892</td><td>0.859</td><td>0.792</td><td>0</td></tr>
+                <tr><td data-en="Hedge" data-fr="Haie">Hedge</td><td>0.990</td><td>0.963</td><td>0.976</td><td>0.960</td><td>0.922</td><td>0</td></tr>
+                <tr><td data-en="Dusk" data-fr="Crépuscule">Dusk</td><td>1.000</td><td>0.882</td><td>0.937</td><td>0.881</td><td>0.924</td><td>0</td></tr>
+                <tr><td data-en="Night" data-fr="Nuit">Night</td><td>1.000</td><td>0.965</td><td>0.982</td><td>0.960</td><td>0.946</td><td>0</td></tr>
+                <tr><td data-en="Greenhouse" data-fr="Serre">Greenhouse</td><td>0.971</td><td>0.914</td><td>0.942</td><td>0.899</td><td>0.882</td><td>1</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p data-en="The reference 20-second meadow run gives a stricter overall picture: precision 0.922, recall 0.879, mAP@0.5 0.868, mean matched IoU 0.701, MOTA 0.837, MOTP 0.128° and zero identity switches. The gap between per-scenario results and this run is explained by the meadow seed and by the fact that the tracker is scored against all in-frame subjects, including occluded ones." data-fr="L’exécution de référence de 20 secondes dans la prairie donne une image globale plus stricte : précision 0,922, rappel 0,879, mAP@0,5 0,868, IoU moyen apparié 0,701, MOTA 0,837, MOTP 0,128° et zéro changement d’identité. L’écart entre les résultats par scénario et cette exécution s’explique par la graine de la prairie et par le fait que le suiveur est évalué sur tous les sujets dans le champ, y compris les sujets occultés.">The reference 20-second meadow run gives a stricter overall picture: precision 0.922, recall 0.879, mAP@0.5 0.868, mean matched IoU 0.701, MOTA 0.837, MOTP 0.128° and zero identity switches. The gap between per-scenario results and this run is explained by the meadow seed and by the fact that the tracker is scored against all in-frame subjects, including occluded ones.</p>
+
+          <div class="dossier-results">
+            <div class="dossier-result"><span data-en="Centre lock" data-fr="Verrouillage au centre">Centre lock</span><strong>92.2%</strong><small data-en="of 219 scored frames" data-fr="sur 219 images évaluées">of 219 scored frames</small></div>
+            <div class="dossier-result"><span data-en="Mean centre error" data-fr="Erreur de centrage moyenne">Mean centre error</span><strong>31 px</strong><small data-en="≈ 1.25° at 58° FOV" data-fr="≈ 1,25° à 58° de champ">≈ 1.25° at 58° FOV</small></div>
+            <div class="dossier-result"><span data-en="Settling time" data-fr="Temps de stabilisation">Settling time</span><strong>500 ms</strong><small data-en="acquisition to sustained lock" data-fr="de l’acquisition au verrouillage soutenu">acquisition to sustained lock</small></div>
+            <div class="dossier-result"><span data-en="Overshoot" data-fr="Dépassement">Overshoot</span><strong>5.8%</strong><small data-en="of initial centre error" data-fr="de l’erreur initiale de centrage">of initial centre error</small></div>
+            <div class="dossier-result"><span data-en="Detector processing" data-fr="Traitement du détecteur">Detector processing</span><strong>34 ms</strong><small data-en="direct 8–12 ms, live 20–45 ms" data-fr="direct 8–12 ms, en direct 20–45 ms">direct 8–12 ms, live 20–45 ms</small></div>
+            <div class="dossier-result"><span data-en="Identity switches" data-fr="Changements d’identité">Identity switches</span><strong>0</strong><small data-en="reference run" data-fr="exécution de référence">reference run</small></div>
+          </div>
+
+          <h3 data-en="What the numbers mean" data-fr="Ce que signifient les chiffres">What the numbers mean</h3>
+          <p data-en="Detection is strong in every scenario, including night: the background plate removes the static field exactly, so darkness changes the threshold rather than the principle. The weakest scenario is the meadow, where small fast subjects and dense foliage produce more borderline boxes; even there, mAP stays above 0.85. Tracking is stable, with zero identity switches in the reference run and MOTA above 0.88 in four of five scenarios. Control settles in half a second with modest overshoot and holds the target inside the lock box for more than nine frames in ten." data-fr="La détection est solide dans tous les scénarios, y compris la nuit : la plaque de fond retire exactement le champ statique, de sorte que l’obscurité change le seuil plutôt que le principe. Le scénario le plus faible est la prairie, où de petits sujets rapides et un feuillage dense produisent davantage de boîtes limites ; même là, le mAP reste supérieur à 0,85. Le suivi est stable, avec zéro changement d’identité lors de l’exécution de référence et un MOTA supérieur à 0,88 dans quatre scénarios sur cinq. Le contrôle se stabilise en une demi-seconde avec un dépassement modéré et maintient la cible dans la boîte de verrouillage plus de neuf images sur dix.">Detection is strong in every scenario, including night: the background plate removes the static field exactly, so darkness changes the threshold rather than the principle. The weakest scenario is the meadow, where small fast subjects and dense foliage produce more borderline boxes; even there, mAP stays above 0.85. Tracking is stable, with zero identity switches in the reference run and MOTA above 0.88 in four of five scenarios. Control settles in half a second with modest overshoot and holds the target inside the lock box for more than nine frames in ten.</p>
+
+          <figure class="dossier-figure">
+            <div class="dossier-chart" aria-hidden="true">
+              <div class="dossier-chart__row"><span data-en="Meadow" data-fr="Prairie">Meadow</span><i style="--v: 0.792"></i><b>0.792</b></div>
+              <div class="dossier-chart__row"><span data-en="Hedge" data-fr="Haie">Hedge</span><i style="--v: 0.922"></i><b>0.922</b></div>
+              <div class="dossier-chart__row"><span data-en="Dusk" data-fr="Crépuscule">Dusk</span><i style="--v: 0.924"></i><b>0.924</b></div>
+              <div class="dossier-chart__row"><span data-en="Night" data-fr="Nuit">Night</span><i style="--v: 0.946"></i><b>0.946</b></div>
+              <div class="dossier-chart__row"><span data-en="Greenhouse" data-fr="Serre">Greenhouse</span><i style="--v: 0.882"></i><b>0.882</b></div>
+            </div>
+            <figcaption data-en="Figure 3. MOTA by scenario. The dashed line marks 0.85." data-fr="Figure 3. MOTA par scénario. La ligne pointillée marque 0,85.">Figure 3. MOTA by scenario. The dashed line marks 0.85.</figcaption>
+          </figure>
+        </section>
+
+        <section id="robustness" class="dossier-section">
+          <div class="dossier-section-head">
+            <span class="dossier-index">09</span>
+            <h2 data-en="Robustness and test coverage" data-fr="Robustesse et couverture des tests">Robustness and test coverage</h2>
+          </div>
+          <p data-en="The evaluation is not a single happy path. The application is exercised by 26 browser self-tests, 61 Node unit tests and an end-to-end Playwright suite. The browser tests run inside the real page and use the same modules as the live simulator; the Node tests run without a DOM and cover geometry, filtering, assignment, control, metrics, scene determinism and bilingual parity." data-fr="L’évaluation n’est pas un seul chemin heureux. L’application est exercée par 26 autotests navigateur, 61 tests unitaires Node et une suite de bout en bout Playwright. Les tests navigateur s’exécutent dans la page réelle et utilisent les mêmes modules que le simulateur en direct ; les tests Node s’exécutent sans DOM et couvrent la géométrie, le filtrage, l’affectation, le contrôle, les métriques, le déterminisme de la scène et la parité bilingue.">The evaluation is not a single happy path. The application is exercised by 26 browser self-tests, 61 Node unit tests and an end-to-end Playwright suite. The browser tests run inside the real page and use the same modules as the live simulator; the Node tests run without a DOM and cover geometry, filtering, assignment, control, metrics, scene determinism and bilingual parity.</p>
+          <div class="dossier-table-wrap">
+            <table class="dossier-table">
+              <caption data-en="Table 4. Automated test coverage." data-fr="Tableau 4. Couverture des tests automatisés.">Table 4. Automated test coverage.</caption>
+              <thead><tr><th data-en="Suite" data-fr="Suite">Suite</th><th data-en="Tests" data-fr="Tests">Tests</th><th data-en="What it protects" data-fr="Ce qu’elle protège">What it protects</th></tr></thead>
+              <tbody>
+                <tr><td data-en="Browser self-tests" data-fr="Autotests navigateur">Browser self-tests</td><td>26</td><td data-en="Math, Kalman, assignment, PID, tracker, detector, metrics, i18n and rendering smoke paths." data-fr="Mathématiques, Kalman, affectation, PID, suiveur, détecteur, métriques, i18n et chemins de rendu.">Math, Kalman, assignment, PID, tracker, detector, metrics, i18n and rendering smoke paths.</td></tr>
+                <tr><td data-en="Node unit tests" data-fr="Tests unitaires Node">Node unit tests</td><td>61</td><td data-en="Pure logic without a DOM, including brute-force assignment checks and scene determinism." data-fr="Logique pure sans DOM, y compris des vérifications d’affectation par force brute et le déterminisme de la scène.">Pure logic without a DOM, including brute-force assignment checks and scene determinism.</td></tr>
+                <tr><td data-en="End-to-end" data-fr="Bout en bout">End-to-end</td><td data-en="Playwright" data-fr="Playwright">Playwright</td><td data-en="Splash, calibration, live metrics, language switch, scenario change, self-test dialog, snapshot and dossier navigation." data-fr="Écran d’accueil, calibrage, métriques en direct, changement de langue, changement de scénario, boîte d’autotests, capture et navigation vers le dossier.">Splash, calibration, live metrics, language switch, scenario change, self-test dialog, snapshot and dossier navigation.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="dossier-cards dossier-cards--three">
+            <div class="dossier-card"><span class="dossier-card__no" data-en="Low light" data-fr="Faible lumière">Low light</span><p data-en="Night reaches 0.95 MOTA with IR presentation and a raised detector threshold." data-fr="La nuit atteint un MOTA de 0,95 avec présentation IR et seuil de détection relevé.">Night reaches 0.95 MOTA with IR presentation and a raised detector threshold.</p></div>
+            <div class="dossier-card"><span class="dossier-card__no" data-en="Occlusion" data-fr="Occlusion">Occlusion</span><p data-en="Multi-leaf clusters hide subjects for hundreds of milliseconds; Kalman coasting preserves identity through short gaps." data-fr="Les grappes de feuilles cachent les sujets pendant des centaines de millisecondes ; la poursuite de Kalman préserve l’identité à travers les courts intervalles.">Multi-leaf clusters hide subjects for hundreds of milliseconds; Kalman coasting preserves identity through short gaps.</p></div>
+            <div class="dossier-card"><span class="dossier-card__no" data-en="Multiple subjects" data-fr="Sujets multiples">Multiple subjects</span><p data-en="Hungarian assignment with size and colour costs keeps crossing insects apart; five subjects are supported." data-fr="L’affectation hongroise avec coûts de taille et de couleur sépare les insectes qui se croisent ; cinq sujets sont pris en charge.">Hungarian assignment with size and colour costs keeps crossing insects apart; five subjects are supported.</p></div>
+          </div>
+        </section>
+
+        <section id="sprints" class="dossier-section">
+          <div class="dossier-section-head">
+            <span class="dossier-index">10</span>
+            <h2 data-en="Sprint delivery" data-fr="Livraison par sprints">Sprint delivery</h2>
+          </div>
+          <p data-en="The work was organised into three sprints with a running, testable application at the end of each. The boundary between sprints was chosen so that later work never depended on an unverified earlier layer." data-fr="Le travail a été organisé en trois sprints avec une application fonctionnelle et testable à la fin de chacun. La frontière entre les sprints a été choisie pour que le travail ultérieur ne dépende jamais d’une couche antérieure non vérifiée.">The work was organised into three sprints with a running, testable application at the end of each. The boundary between sprints was chosen so that later work never depended on an unverified earlier layer.</p>
+          <div class="dossier-sprints">
+            <div class="dossier-sprint">
+              <span class="dossier-sprint__tag" data-en="Sprint 1" data-fr="Sprint 1">Sprint 1</span>
+              <h3 data-en="Scene and detection" data-fr="Scène et détection">Scene and detection</h3>
+              <ul>
+                <li data-en="Procedural world, species, wind, occluders and five scenarios." data-fr="Monde procédural, espèces, vent, occultants et cinq scénarios.">Procedural world, species, wind, occluders and five scenarios.</li>
+                <li data-en="Pan-tilt sensor with noise, gain, low-light and IR presentation." data-fr="Capteur panoramique-inclinaison avec bruit, gain, faible lumière et présentation IR.">Pan-tilt sensor with noise, gain, low-light and IR presentation.</li>
+                <li data-en="Detector-resolution plate subtraction and component gates." data-fr="Soustraction de plaque à la résolution du détecteur et filtres de composantes.">Detector-resolution plate subtraction and component gates.</li>
+                <li data-en="First precision/recall and mAP bench." data-fr="Premier banc précision/rappel et mAP.">First precision/recall and mAP bench.</li>
+              </ul>
+              <p class="dossier-sprint__out" data-en="Exit: live pixel-only detections with visible boxes and a stable frame loop." data-fr="Sortie : détections en direct à partir des pixels, boîtes visibles et boucle d’images stable.">Exit: live pixel-only detections with visible boxes and a stable frame loop.</p>
+            </div>
+            <div class="dossier-sprint">
+              <span class="dossier-sprint__tag" data-en="Sprint 2" data-fr="Sprint 2">Sprint 2</span>
+              <h3 data-en="Tracking and control" data-fr="Suivi et contrôle">Tracking and control</h3>
+              <ul>
+                <li data-en="Kalman tracks, Hungarian assignment, confirmation and coasting." data-fr="Pistes de Kalman, affectation hongroise, confirmation et poursuite à l’aveugle.">Kalman tracks, Hungarian assignment, confirmation and coasting.</li>
+                <li data-en="Target policies, prediction and actuator latency model." data-fr="Politiques de cible, prédiction et modèle de latence de l’actionneur.">Target policies, prediction and actuator latency model.</li>
+                <li data-en="Dual PID loops, feed-forward, anti-windup and search state." data-fr="Doubles boucles PID, anticipation, anti-emballement et état de recherche.">Dual PID loops, feed-forward, anti-windup and search state.</li>
+                <li data-en="MOTA/MOTP, ID switches, lock, settle and overshoot bench." data-fr="Banc MOTA/MOTP, changements d’identité, verrouillage, stabilisation et dépassement.">MOTA/MOTP, ID switches, lock, settle and overshoot bench.</li>
+              </ul>
+              <p class="dossier-sprint__out" data-en="Exit: the camera acquires, follows and centres a moving insect in every scenario." data-fr="Sortie : la caméra acquiert, suit et centre un insecte en mouvement dans chaque scénario.">Exit: the camera acquires, follows and centres a moving insect in every scenario.</p>
+            </div>
+            <div class="dossier-sprint">
+              <span class="dossier-sprint__tag" data-en="Sprint 3" data-fr="Sprint 3">Sprint 3</span>
+              <h3 data-en="Evaluation and delivery" data-fr="Évaluation et livraison">Evaluation and delivery</h3>
+              <ul>
+                <li data-en="Bilingual interface, help, glossary and event log." data-fr="Interface bilingue, aide, glossaire et journal d’événements.">Bilingual interface, help, glossary and event log.</li>
+                <li data-en="26 browser tests, 61 Node tests and Playwright E2E." data-fr="26 tests navigateur, 61 tests Node et E2E Playwright.">26 browser tests, 61 Node tests and Playwright E2E.</li>
+                <li data-en="Snapshot, WebM recording, focus mode and demo." data-fr="Capture, enregistrement WebM, mode focus et démonstration.">Snapshot, WebM recording, focus mode and demo.</li>
+                <li data-en="This dossier, README and reproducibility instructions." data-fr="Ce dossier, le README et les instructions de reproduction.">This dossier, README and reproducibility instructions.</li>
+              </ul>
+              <p class="dossier-sprint__out" data-en="Exit: a reproducible, documented, bilingual deliverable that runs with one command." data-fr="Sortie : une livraison reproductible, documentée et bilingue qui se lance avec une seule commande.">Exit: a reproducible, documented, bilingual deliverable that runs with one command.</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="limits" class="dossier-section">
+          <div class="dossier-section-head">
+            <span class="dossier-index">11</span>
+            <h2 data-en="Limits and next steps" data-fr="Limites et suites">Limits and next steps</h2>
+          </div>
+          <p data-en="The honest boundary of this work is that it is a simulation. The optics are an angular projection rather than a lens model; the background plate is available because the scene is synthetic; and the detector benefits from exact static-background removal that a real camera would not have. These choices make the perception and control problem real, but they are not a substitute for field validation." data-fr="La limite honnête de ce travail est qu’il s’agit d’une simulation. L’optique est une projection angulaire plutôt qu’un modèle de lentille ; la plaque de fond est disponible parce que la scène est synthétique ; et le détecteur bénéficie d’une soustraction exacte du fond statique qu’une caméra réelle n’aurait pas. Ces choix rendent le problème de perception et de contrôle réel, mais ils ne remplacent pas une validation sur le terrain.">The honest boundary of this work is that it is a simulation. The optics are an angular projection rather than a lens model; the background plate is available because the scene is synthetic; and the detector benefits from exact static-background removal that a real camera would not have. These choices make the perception and control problem real, but they are not a substitute for field validation.</p>
+          <div class="dossier-split">
+            <div>
+              <h3 data-en="Known limits" data-fr="Limites connues">Known limits</h3>
+              <ul class="dossier-list">
+                <li data-en="2D angular world; no lens distortion, depth of field or rolling shutter." data-fr="Monde angulaire 2D ; pas de distorsion de lentille, de profondeur de champ ni d’obturateur roulant.">2D angular world; no lens distortion, depth of field or rolling shutter.</li>
+                <li data-en="Background plate assumes a static scene apart from known occluder sway." data-fr="La plaque de fond suppose une scène statique hormis le balancement connu des occultants.">Background plate assumes a static scene apart from known occluder sway.</li>
+                <li data-en="One selected target at a time; the tracker maintains all, the controller follows one." data-fr="Une seule cible sélectionnée à la fois ; le suiveur les maintient toutes, le contrôleur en suit une.">One selected target at a time; the tracker maintains all, the controller follows one.</li>
+                <li data-en="Headless Chromium renders at roughly 7–13 fps depending on sensor resolution; a headed browser reaches roughly 16–21 fps. Both remain CPU-bound." data-fr="Chromium sans interface rend environ 7 à 13 images/s selon la résolution du capteur ; un navigateur avec interface atteint environ 16 à 21 images/s. Les deux restent limités par le CPU.">Headless Chromium renders at roughly 7–13 fps depending on sensor resolution; a headed browser reaches roughly 16–21 fps. Both remain CPU-bound.</li>
+              </ul>
+            </div>
+            <div>
+              <h3 data-en="Next steps" data-fr="Prochaines étapes">Next steps</h3>
+              <ul class="dossier-list dossier-list--check">
+                <li data-en="Replace the plate with an adaptive background model for real footage." data-fr="Remplacer la plaque par un modèle de fond adaptatif pour des images réelles.">Replace the plate with an adaptive background model for real footage.</li>
+                <li data-en="Add a small CNN or template classifier to separate species and reject debris." data-fr="Ajouter un petit CNN ou un classifieur de gabarits pour séparer les espèces et rejeter les débris.">Add a small CNN or template classifier to separate species and reject debris.</li>
+                <li data-en="Fuse a second camera or depth cue for range and true 3D aim." data-fr="Fusionner une seconde caméra ou un indice de profondeur pour la distance et une visée 3D réelle.">Fuse a second camera or depth cue for range and true 3D aim.</li>
+                <li data-en="Benchmark on recorded video with hand-labelled tracks." data-fr="Évaluer sur une vidéo enregistrée avec des pistes annotées manuellement.">Benchmark on recorded video with hand-labelled tracks.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <section id="reproduce" class="dossier-section">
+          <div class="dossier-section-head">
+            <span class="dossier-index">12</span>
+            <h2 data-en="Reproducibility" data-fr="Reproductibilité">Reproducibility</h2>
+          </div>
+          <p data-en="ATLAS requires Node 20 or newer and a modern browser. There is nothing to install: the server is a small static file server and the application is native HTML, CSS and ES modules." data-fr="ATLAS nécessite Node 20 ou une version plus récente et un navigateur moderne. Il n’y a rien à installer : le serveur est un petit serveur de fichiers statiques et l’application est en HTML, CSS et modules ES natifs.">ATLAS requires Node 20 or newer and a modern browser. There is nothing to install: the server is a small static file server and the application is native HTML, CSS and ES modules.</p>
+          <div class="dossier-code">
+            <pre><code>npm start            # http://127.0.0.1:4173
+npm test             # 61 Node unit tests
+npm run test:e2e     # Playwright end-to-end suite
+</code></pre>
+          </div>
+          <div class="dossier-split">
+            <div>
+              <h3 data-en="Deterministic entry points" data-fr="Points d’entrée déterministes">Deterministic entry points</h3>
+              <ul class="dossier-list">
+                <li><code>?lang=en</code><span data-en="Force the English interface." data-fr="Force l’interface anglaise.">Force the English interface.</span></li>
+                <li><code>?lang=fr</code><span data-en="Force the French interface." data-fr="Force l’interface française.">Force the French interface.</span></li>
+                <li><code>tests/e2e.py</code><span data-en="Browser-level acceptance checks." data-fr="Vérifications d’acceptation au niveau navigateur.">Browser-level acceptance checks.</span></li>
+                <li><code>js/core/selftest.js</code><span data-en="The 26 in-page tests." data-fr="Les 26 tests intégrés à la page.">The 26 in-page tests.</span></li>
+              </ul>
+            </div>
+            <div>
+              <h3 data-en="Operator shortcuts" data-fr="Raccourcis opérateur">Operator shortcuts</h3>
+              <ul class="dossier-list dossier-list--keys">
+                <li><kbd>Space</kbd><span data-en="Pause or resume the simulation." data-fr="Mettre la simulation en pause ou la reprendre.">Pause or resume the simulation.</span></li>
+                <li><kbd>R</kbd><span data-en="Reset the current run." data-fr="Réinitialiser l’exécution courante.">Reset the current run.</span></li>
+                <li><kbd>T</kbd><span data-en="Select the next confirmed target." data-fr="Sélectionner la prochaine cible confirmée.">Select the next confirmed target.</span></li>
+                <li><kbd>G</kbd><span data-en="Toggle ground-truth overlay." data-fr="Afficher ou masquer la vérité terrain.">Toggle ground-truth overlay.</span></li>
+                <li><kbd>D</kbd><span data-en="Toggle detection overlay." data-fr="Afficher ou masquer les détections.">Toggle detection overlay.</span></li>
+                <li><kbd>S</kbd><span data-en="Save a PNG snapshot." data-fr="Enregistrer une capture PNG.">Save a PNG snapshot.</span></li>
+                <li><kbd>L</kbd><span data-en="Switch language." data-fr="Changer de langue.">Switch language.</span></li>
+                <li><kbd>?</kbd><span data-en="Open help and glossary." data-fr="Ouvrir l’aide et le glossaire.">Open help and glossary.</span></li>
+              </ul>
+            </div>
+          </div>
+          <h3 class="dossier-videos-title" data-en="Recorded walkthroughs" data-fr="Démonstrations enregistrées">Recorded walkthroughs</h3>
+          <div class="dossier-videos">
+            <figure class="dossier-video">
+              <video controls preload="metadata" poster="media/poster-en.png" width="1440" height="900">
+                <source src="media/demo-en.webm" type="video/webm">
+                <a href="media/demo-en.webm" data-en="Download the English demo" data-fr="Télécharger la démo anglaise">Download the English demo</a>
+              </video>
+              <figcaption>
+                <strong data-en="English · 1 min 23 s" data-fr="Anglais · 1 min 23 s">English · 1 min 23 s</strong>
+                <span data-en="Splash, live tracking, night/IR, hedge occlusion, focus mode, telemetry and help." data-fr="Accueil, suivi en direct, nuit/IR, occlusion de la haie, mode focus, télémétrie et aide.">Splash, live tracking, night/IR, hedge occlusion, focus mode, telemetry and help.</span>
+              </figcaption>
+            </figure>
+            <figure class="dossier-video">
+              <video controls preload="metadata" poster="media/poster-fr.png" width="1440" height="900">
+                <source src="media/demo-fr.webm" type="video/webm">
+                <a href="media/demo-fr.webm" data-en="Download the French demo" data-fr="Télécharger la démo française">Download the French demo</a>
+              </video>
+              <figcaption>
+                <strong data-en="French · 1 min 22 s" data-fr="Français · 1 min 22 s">French · 1 min 22 s</strong>
+                <span data-en="The same walkthrough with the French interface, labels and decimal comma." data-fr="La même démonstration avec l’interface française, les libellés et la virgule décimale.">The same walkthrough with the French interface, labels and decimal comma.</span>
+              </figcaption>
+            </figure>
+          </div>
+          <div class="dossier-downloads">
+            <a class="dossier-btn" href="media/demo-en.webm" data-en="Download English demo (WebM)" data-fr="Télécharger la démo anglaise (WebM)">Download English demo (WebM)</a>
+            <a class="dossier-btn" href="media/demo-fr.webm" data-en="Download French demo (WebM)" data-fr="Télécharger la démo française (WebM)">Download French demo (WebM)</a>
+            <a class="dossier-btn" href="README.md" data-en="Read the README" data-fr="Lire le README">Read the README</a>
+          </div>
+        </section>
+
+        <section id="glossary" class="dossier-section">
+          <div class="dossier-section-head">
+            <span class="dossier-index">13</span>
+            <h2 data-en="Glossary and references" data-fr="Glossaire et références">Glossary and references</h2>
+          </div>
+          <div class="dossier-glossary">
+            <div><dt>MOTA</dt><dd data-en="Multi-object tracking accuracy: one minus the combined miss, false-positive and identity-switch rate." data-fr="Précision de suivi multi-objets : un moins le taux combiné de manques, de faux positifs et de changements d’identité.">Multi-object tracking accuracy: one minus the combined miss, false-positive and identity-switch rate.</dd></div>
+            <div><dt>MOTP</dt><dd data-en="Multi-object tracking precision: mean distance of matched pairs." data-fr="Précision de suivi multi-objets : distance moyenne des paires appariées.">Multi-object tracking precision: mean distance of matched pairs.</dd></div>
+            <div><dt>mAP</dt><dd data-en="Mean average precision: area under the precision–recall curve, interpolated at 101 recall points." data-fr="Précision moyenne moyenne : aire sous la courbe précision–rappel, interpolée en 101 points de rappel.">Mean average precision: area under the precision–recall curve, interpolated at 101 recall points.</dd></div>
+            <div><dt>IoU</dt><dd data-en="Intersection over union of two bounding boxes." data-fr="Intersection sur union de deux boîtes englobantes.">Intersection over union of two bounding boxes.</dd></div>
+            <div><dt>PID</dt><dd data-en="Proportional–integral–derivative feedback controller." data-fr="Contrôleur à rétroaction proportionnelle–intégrale–dérivée.">Proportional–integral–derivative feedback controller.</dd></div>
+            <div><dt>SORT</dt><dd data-en="Simple online and real-time tracking: Kalman prediction plus assignment and lifecycle rules." data-fr="Suivi simple en ligne et en temps réel : prédiction de Kalman, affectation et règles de cycle de vie.">Simple online and real-time tracking: Kalman prediction plus assignment and lifecycle rules.</dd></div>
+            <div><dt data-en="Plate" data-fr="Plaque">Plate</dt><dd data-en="A background-only render at the current pose and time, subtracted from the sensor frame." data-fr="Un rendu du fond seul à la pose et à l’instant courants, soustrait de l’image du capteur.">A background-only render at the current pose and time, subtracted from the sensor frame.</dd></div>
+            <div><dt data-en="Coasting" data-fr="Poursuite à l’aveugle">Coasting</dt><dd data-en="Continuing a track on prediction alone while detections are missing." data-fr="Continuer une piste sur la seule prédiction lorsque les détections manquent.">Continuing a track on prediction alone while detections are missing.</dd></div>
+          </div>
+          <h3 data-en="References" data-fr="Références">References</h3>
+          <ol class="dossier-refs">
+            <li>Bewley, A., Ge, Z., Ott, L., Ramos, F. and Upcroft, B. (2016). Simple online and realtime tracking. <em>IEEE ICIP</em>, 3464–3468.</li>
+            <li>Kalman, R. E. (1960). A new approach to linear filtering and prediction problems. <em>Journal of Basic Engineering</em>, 82(1), 35–45.</li>
+            <li>Kuhn, H. W. (1955). The Hungarian method for the assignment problem. <em>Naval Research Logistics Quarterly</em>, 2(1–2), 83–97.</li>
+            <li>Bernardin, K. and Stiefelhagen, R. (2008). Evaluating multiple object tracking performance: the CLEAR MOT metrics. <em>EURASIP Journal on Image and Video Processing</em>, 2008, 246309.</li>
+            <li>Lin, T.-Y. et al. (2014). Microsoft COCO: common objects in context. <em>ECCV</em>, 740–755.</li>
+            <li>Wolpert, D. H. and Macready, W. G. (1997). No free lunch theorems for optimization. <em>IEEE Transactions on Evolutionary Computation</em>, 1(1), 67–82.</li>
+          </ol>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <footer class="dossier-footer">
+    <div>
+      <strong>ATLAS</strong>
+      <span data-en="Simulated vision-guided insect tracker · AIE401 project dossier" data-fr="Suiveur d’insectes guidé par la vision · dossier de projet AIE401">Simulated vision-guided insect tracker · AIE401 project dossier</span>
+    </div>
+    <div class="dossier-footer__right">
+      <span data-en="Version 1.0 · standalone simulation" data-fr="Version 1.0 · simulation autonome">Version 1.0 · standalone simulation</span>
+      <a href="index.html" data-en="Back to the station" data-fr="Retour à la station">Back to the station</a>
+    </div>
+  </footer>
+
+  <script type="module">
+    const STORAGE_KEY = "atlas.insect-tracker.lang";
+    const params = new URLSearchParams(location.search);
+    const stored = (() => {
+      try { return localStorage.getItem(STORAGE_KEY); } catch { return null; }
+    })();
+    const initial = ["en", "fr"].includes(params.get("lang"))
+      ? params.get("lang")
+      : ["en", "fr"].includes(stored)
+        ? stored
+        : (navigator.language || "en").toLowerCase().startsWith("fr") ? "fr" : "en";
+
+    const NUMERIC_SELECTOR = [
+      ".dossier-table td",
+      ".dossier-table th",
+      ".dossier-hero__metric strong",
+      ".dossier-result strong",
+      ".dossier-mini strong",
+      ".dossier-chart__row b",
+      ".dossier-card strong"
+    ].join(",");
+
+    function applyNumericLocale(locale) {
+      const decimal = locale === "fr" ? "," : ".";
+      for (const el of document.querySelectorAll(NUMERIC_SELECTOR)) {
+        if (el.hasAttribute("data-en") || el.hasAttribute("data-fr")) continue;
+        for (const node of el.childNodes) {
+          if (node.nodeType !== Node.TEXT_NODE) continue;
+          if (node.__atlasOriginal === undefined) node.__atlasOriginal = node.nodeValue;
+          node.nodeValue = node.__atlasOriginal.replace(/(\d)\.(\d)/g, `$1${decimal}$2`);
+        }
+      }
+    }
+
+    function applyLocale(locale) {
+      const next = locale === "fr" ? "fr" : "en";
+      document.documentElement.lang = next;
+      document.documentElement.dataset.locale = next;
+      document.title = next === "fr" ? "ATLAS — Dossier de projet" : "ATLAS — Project dossier";
+      for (const el of document.querySelectorAll("[data-en][data-fr]")) {
+        el.textContent = el.dataset[next];
+      }
+      applyNumericLocale(next);
+      for (const btn of document.querySelectorAll("[data-locale-button]")) {
+        const active = btn.dataset.localeButton === next;
+        btn.classList.toggle("is-active", active);
+        btn.setAttribute("aria-pressed", String(active));
+      }
+      try { localStorage.setItem(STORAGE_KEY, next); } catch { /* ignore */ }
+    }
+
+    document.querySelectorAll("[data-locale-button]").forEach((btn) => {
+      btn.addEventListener("click", () => applyLocale(btn.dataset.localeButton));
+    });
+    document.getElementById("printBtn").addEventListener("click", () => window.print());
+    applyLocale(initial);
+  </script>
+</body>
+</html>
