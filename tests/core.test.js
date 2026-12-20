@@ -44,11 +44,13 @@ import {
   CAMERA,
   DEFAULT_PID,
   INSECT_SPECIES,
+  LIVE_CAMERA,
   PID_PRESETS,
   SCENARIOS,
   SPECIES_ORDER,
   TRACKER_DEFAULTS
 } from "../js/core/constants.js";
+import { LiveCameraFeed, computeLiveCrop, livePoseLimits } from "../js/core/liveCamera.js";
 
 const FOV = 58;
 const W = 1440;
@@ -753,6 +755,74 @@ describe("scene", () => {
     assert.equal(scene.insects.length, 1);
     scene.setOcclusion(0.9);
     assert.equal(scene.occluders.length, Math.round(0.9 * 9));
+  });
+});
+
+describe("live camera", () => {
+  test("pose limits keep the digital crop inside the frame", () => {
+    const limits = livePoseLimits(58, 32.625);
+    assert.equal(limits.pan, (LIVE_CAMERA.worldWidthDeg - 58) / 2);
+    assert.equal(limits.tilt, (LIVE_CAMERA.worldHeightDeg - 32.625) / 2);
+    assert.ok(limits.pan > 0 && limits.tilt > 0);
+    // A field of view as wide as the world leaves no room to pan.
+    assert.equal(livePoseLimits(120, 67.5).pan, 0);
+  });
+
+  test("crop is centred at pose zero and clamped at the edges", () => {
+    const centre = computeLiveCrop({ videoWidth: 1280, videoHeight: 720, pan: 0, tilt: 0, fovH: 58, fovV: 32.625 });
+    assert.ok(Math.abs(centre.sx + centre.sw / 2 - 640) < 1e-9);
+    assert.ok(Math.abs(centre.sy + centre.sh / 2 - 360) < 1e-9);
+    assert.ok(Math.abs(centre.sw - (58 / LIVE_CAMERA.worldWidthDeg) * 1280) < 1e-9);
+
+    const edge = computeLiveCrop({ videoWidth: 1280, videoHeight: 720, pan: 500, tilt: -500, fovH: 58, fovV: 32.625 });
+    assert.equal(edge.pan, livePoseLimits(58, 32.625).pan);
+    assert.equal(edge.tilt, -livePoseLimits(58, 32.625).tilt);
+    assert.ok(edge.sx >= 0 && edge.sx + edge.sw <= 1280 + 1e-9);
+    assert.ok(edge.sy >= 0 && edge.sy + edge.sh <= 720 + 1e-9);
+  });
+
+  test("crop handles missing video dimensions without NaN", () => {
+    const crop = computeLiveCrop({ videoWidth: 0, videoHeight: 0, pan: 10, tilt: 5, fovH: 58, fovV: 32.625 });
+    for (const value of [crop.sx, crop.sy, crop.sw, crop.sh, crop.pan, crop.tilt]) {
+      assert.ok(Number.isFinite(value));
+    }
+    assert.ok(crop.sw <= 1 && crop.sh <= 1);
+  });
+
+  test("feed without a video element reports unsupported and refuses to start", async () => {
+    const feed = new LiveCameraFeed(null);
+    assert.equal(feed.ready, false);
+    assert.equal(feed.supported, false);
+    await assert.rejects(() => feed.start(), /unavailable/i);
+    assert.equal(feed.state().active, false);
+    feed.stop();
+  });
+
+  test("live profile accepts close-up blobs the simulation profile rejects", () => {
+    assert.ok(LIVE_CAMERA.maxBlobPx > 46);
+    assert.ok(LIVE_CAMERA.maxArea > 540);
+    assert.equal(LIVE_CAMERA.worldHeightDeg, (LIVE_CAMERA.worldWidthDeg * 9) / 16);
+  });
+
+  test("metrics without ground truth skip detection scoring but keep centre lock", () => {
+    const metrics = new MetricsEngine({});
+    const track = { id: 7, az: 3, el: 1, sizeDeg: 2 };
+    metrics.record(frame({
+      hasGroundTruth: false,
+      gt: [],
+      detectionGt: [],
+      detections: [makeDetection(10, 0), makeDetection(-8, 2)],
+      tracks: [track],
+      selectedTrack: track,
+      targetGt: track
+    }));
+    const snap = metrics.snapshot(0);
+    assert.equal(snap.scoredGroundTruth, false);
+    assert.equal(snap.detection.total, 2);
+    assert.equal(snap.detection.tp, 0);
+    assert.equal(snap.detection.fp, 0);
+    assert.equal(snap.control.frames, 1);
+    assert.ok(snap.control.rmse > 0);
   });
 });
 

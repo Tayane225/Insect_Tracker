@@ -1,6 +1,7 @@
 import { INSECT_SPECIES, LOCK_TOLERANCE_RATIO } from "../core/constants.js";
 import { projectAzEl, projectBox, verticalFov } from "../core/geometry.js";
 import { clamp, mulberry32, wrapAngle } from "../core/utils.js";
+import { computeLiveCrop } from "../core/liveCamera.js";
 import { buildWorldCanvas, drawWorldRegion } from "./background.js";
 
 const DISPLAY_W = 1440;
@@ -308,6 +309,42 @@ export class SimRenderer {
     return this;
   }
 
+  /**
+   * Live webcam capture: draw the digital pan-tilt crop of the video into both
+   * the display sensor and the detector canvas, from the same fresh frame, so
+   * the detection pipeline consumes exactly what the operator sees. Returns
+   * the clamped pose actually rendered (the engine adopts it as the pose).
+   */
+  renderLiveCamera({ video, feed = null, camera, fov }) {
+    const sw = this.sensorCanvas.width;
+    const sh = this.sensorCanvas.height;
+    const fovV = verticalFov(fov, sw, sh);
+    const vw = video?.videoWidth || 0;
+    const vh = video?.videoHeight || 0;
+    const crop = computeLiveCrop({
+      videoWidth: vw,
+      videoHeight: vh,
+      pan: camera.pan,
+      tilt: camera.tilt,
+      fovH: fov,
+      fovV
+    });
+    const drawInto = (ctx, w, h) => {
+      ctx.fillStyle = "#050807";
+      ctx.fillRect(0, 0, w, h);
+      if (feed && typeof feed.draw === "function") {
+        feed.draw(ctx, w, h, crop);
+      } else if (video && vw > 0) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, w, h);
+      }
+    };
+    drawInto(this.sensorCtx, sw, sh);
+    this.sensorDirty = true;
+    drawInto(this.detectorCtx, this.detectorCanvas.width, this.detectorCanvas.height);
+    return { pan: crop.pan, tilt: crop.tilt, crop };
+  }
+
   renderSensor(input) {
     const { time = 0, light = 1, ir = false, noiseScale = 0 } = input;
     const sw = this.sensorCanvas.width;
@@ -361,6 +398,7 @@ export class SimRenderer {
       recording = false,
       caption = null,
       lowLight = false,
+      liveCamera = false,
       sensorLabel = ""
     } = input;
     const dctx = this.displayCtx;
@@ -479,7 +517,7 @@ export class SimRenderer {
     if (overlays) {
       this.drawHud(dctx, {
         dw, dh, camera, fov, light, ir, fps, metrics, controlState, sensorLabel, targetTrack,
-        recording, lowLight
+        recording, lowLight, liveCamera
       });
     }
 
@@ -764,20 +802,29 @@ export class SimRenderer {
   }
 
   drawHud(ctx, data) {
-    const { dw, dh, camera, fov, light, ir, fps, metrics, controlState, sensorLabel, targetTrack, lowLight } = data;
+    const { dw, dh, camera, fov, light, ir, fps, metrics, controlState, sensorLabel, targetTrack, lowLight, liveCamera } = data;
     ctx.textBaseline = "middle";
 
     const topLeft = `${this.labels.cam} · ${sensorLabel} · ${Math.round(fps)} ${this.labels.fps}`;
     chip(ctx, topLeft, 26, 26, { color: "rgba(225, 235, 210, 0.88)", size: 16 });
 
-    const lux = Math.round((light ** 2.4) * 20000);
-    const gain = Math.round(100 + (1 - light) * 3100);
-    const topRight = `${this.labels.lux} ${lux} lx  ·  ISO ${gain}${ir ? "  ·  IR" : ""}`;
-    alignRightChip(ctx, topRight, dw - 26, 26, {
-      color: lowLight ? "#ffd29a" : "rgba(225, 235, 210, 0.88)",
-      size: 16,
-      border: lowLight ? "rgba(255, 178, 92, 0.4)" : null
-    });
+    if (liveCamera) {
+      // Real webcam: no simulated light/exposure to report — show the source instead.
+      alignRightChip(ctx, this.labels.liveCam || "LIVE CAM", dw - 26, 26, {
+        color: "#ffd29a",
+        size: 16,
+        border: "rgba(255, 178, 92, 0.4)"
+      });
+    } else {
+      const lux = Math.round((light ** 2.4) * 20000);
+      const gain = Math.round(100 + (1 - light) * 3100);
+      const topRight = `${this.labels.lux} ${lux} lx  ·  ISO ${gain}${ir ? "  ·  IR" : ""}`;
+      alignRightChip(ctx, topRight, dw - 26, 26, {
+        color: lowLight ? "#ffd29a" : "rgba(225, 235, 210, 0.88)",
+        size: 16,
+        border: lowLight ? "rgba(255, 178, 92, 0.4)" : null
+      });
+    }
 
     const panTilt = `${this.labels.pan} ${camera.pan >= 0 ? "+" : ""}${camera.pan.toFixed(1)}°   ${this.labels.tilt} ${camera.tilt >= 0 ? "+" : ""}${camera.tilt.toFixed(1)}°   FOV ${fov.toFixed(0)}°`;
     chip(ctx, panTilt, 26, dh - 58, { color: "rgba(213, 227, 203, 0.82)", size: 16 });

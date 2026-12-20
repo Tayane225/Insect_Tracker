@@ -174,6 +174,13 @@
             <svg class="icon panel__icon"><use href="#i-camera"></use></svg>
           </header>
           <div class="panel__body">
+            <div class="section-label"><span data-i18n="source.label">Image source</span><span class="chip chip--muted" id="cameraStatus">—</span></div>
+            <div class="segmented segmented--two" id="sourceModes" role="group" aria-label="Image source">
+              <button type="button" data-source="simulation" class="is-active" aria-pressed="true" data-i18n="source.simulation">Simulated world</button>
+              <button type="button" data-source="camera" aria-pressed="false" data-i18n="source.camera">Live camera</button>
+            </div>
+            <p class="field__hint" data-i18n="source.hint">Live camera: your browser asks for permission first. Video stays on this computer — nothing is uploaded.</p>
+
             <div class="calibration-card" id="calibrationCard">
               <div class="calibration-card__head">
                 <span class="status-dot" id="calibrationDot"></span>
@@ -842,6 +849,7 @@
   </noscript>
 
   <canvas id="sensorCanvas" width="1280" height="720" hidden aria-hidden="true"></canvas>
+  <video id="liveVideo" playsinline muted hidden aria-hidden="true"></video>
 
   <script type="module" src="js/main.js"></script>
 </body>

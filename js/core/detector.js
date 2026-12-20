@@ -64,6 +64,7 @@ export class InsectDetector {
     this.bgAlpha = options.bgAlpha ?? DETECTOR_DEFAULTS.bgAlpha;
     this.minArea = options.minArea ?? DETECTOR_DEFAULTS.minArea;
     this.maxArea = options.maxArea ?? DETECTOR_DEFAULTS.maxArea;
+    this.maxBlobPx = options.maxBlobPx ?? DETECTOR_DEFAULTS.maxBlobPx ?? 46;
     this.sensitivity = options.sensitivity ?? DETECTOR_DEFAULTS.sensitivity;
     this.border = options.border ?? DETECTOR_DEFAULTS.border;
     this.time = 0;
@@ -81,6 +82,7 @@ export class InsectDetector {
     if (options.sensitivity !== undefined) this.sensitivity = clamp(options.sensitivity, 0, 1);
     if (options.minArea !== undefined) this.minArea = Math.max(2, Math.round(options.minArea));
     if (options.maxArea !== undefined) this.maxArea = Math.max(this.minArea + 8, Math.round(options.maxArea));
+    if (options.maxBlobPx !== undefined) this.maxBlobPx = clamp(Math.round(options.maxBlobPx), 12, 400);
     if (options.bgAlpha !== undefined) this.bgAlpha = clamp(options.bgAlpha, 0.002, 0.2);
     if (reset) this.calibrated = false;
   }
@@ -437,7 +439,7 @@ export class InsectDetector {
       }
       if (area < minArea || area > maxArea) { rejects.area += 1; continue; }
       if (bw < 2 || bh < 2) { rejects.size += 1; continue; }
-      if (bw > 46 || bh > 46) { rejects.size += 1; continue; }
+      if (bw > this.maxBlobPx || bh > this.maxBlobPx) { rejects.size += 1; continue; }
       const fill = area / (bw * bh);
       if (fill < 0.12) { rejects.fill += 1; continue; }
       const aspect = bw / bh;

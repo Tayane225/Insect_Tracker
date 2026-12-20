@@ -276,6 +276,7 @@ export const DETECTOR_DEFAULTS = {
   sensitivity: 0.56,
   minArea: 4,
   maxArea: 540,
+  maxBlobPx: 46,
   gateMs: 0,
   matchIoU: 0.5,
   bgAlpha: 0.022,
@@ -283,6 +284,19 @@ export const DETECTOR_DEFAULTS = {
   calibrationSeconds: 1.15,
   calibrationFrames: 15,
   border: 3
+};
+
+// Live webcam mode: the full frame spans a fixed angular world and a digital
+// pan-tilt crop (sized by the selected field of view) moves inside it, reusing
+// exactly the same detector → tracker → controller loop as the simulation.
+// The larger blob limits accept hands, toys or a person close to the webcam,
+// which the simulation profile (tiny insects) would reject.
+export const LIVE_CAMERA = {
+  worldWidthDeg: 120,
+  worldHeightDeg: 67.5,
+  mirror: true,
+  maxBlobPx: 240,
+  maxArea: 16000
 };
 
 export const TRACKER_DEFAULTS = {

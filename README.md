@@ -45,6 +45,7 @@ Deterministic entry points:
 
 - `http://127.0.0.1:4173/?lang=en` — force English
 - `http://127.0.0.1:4173/?lang=fr` — force French
+- `http://127.0.0.1:4173/?source=camera` — start with the live webcam (permission prompt after clicking **Enter the station**)
 - `http://127.0.0.1:4173/dossier.html` — project dossier (13 sections, bilingual, printable)
 
 Recorded walkthroughs: [English demo](media/demo-en.webm) · [French demo](media/demo-fr.webm).
@@ -77,6 +78,11 @@ served over HTTP because it uses ES modules; opening `index.html` from `file://`
    ratio, centre error, settle time, overshoot, processing latency and display/detection rates are
    computed online against the simulator's ground truth, which is used only as a referee.
 
+With **Live camera** selected in panel 02, steps 3 to 6 run unchanged on real webcam frames:
+the background is learned from the camera during calibration, and the virtual pan-tilt drives a
+digital crop inside the live frame so the selected object stays centred. See
+[Live camera](#live-camera-real-webcam) below.
+
 ### Interface tour
 
 The desktop console is organised into six numbered panels:
@@ -84,7 +90,7 @@ The desktop console is organised into six numbered panels:
 | Panel | What it controls |
 | --- | --- |
 | **01 Scene** | Scenario, seed, insect population, wind, occlusion, regenerate/reset |
-| **02 Sensor** | Capture resolution, sensor rate, field of view, exposure/light, gain, IR |
+| **02 Sensor** | Image source (simulation / live camera), capture resolution, sensor rate, field of view, exposure/light, gain, IR |
 | **03 Target** | Target policy, selected subject, lock state, predicted kinematics, manual pick |
 | **04 Control** | PID preset and gains, feed-forward, deadband, actuator limits, mount state |
 | **05 Detector** | Detection mode, sensitivity, area gates, background model, track list |
@@ -118,6 +124,20 @@ are not inflated by a mismatch between drawing and annotation.
   of a weaker detector.
 - **Oracle** — boxes taken from the simulation. Clearly labelled in the UI; useful only to isolate
   tracker and controller behaviour. Never used for reported performance.
+
+### Live camera (real webcam)
+
+- Panel **02 Sensor → Image source** switches between the simulated world and your webcam
+  (`getUserMedia`, user gesture required, everything stays local — no upload).
+- The same Hybrid/Motion detector, Kalman tracker and PID controller then run on live frames at
+  480 × 270: the background is learned from the camera itself during calibration (hold still for
+  ~1 s), and a larger blob profile accepts hands, toys or a person close to the lens.
+- The webcam cannot physically pan, so the virtual pan-tilt drives a **digital crop** inside the
+  full frame (120° × 67.5° world, cropped to the selected field of view) — the view recentres on
+  the selected object exactly as in simulation. Click a box to follow that object.
+- There is no ground-truth referee on a real camera, so F1 / mAP / MOTA cards show "—" while
+  centre-error and lock metrics keep measuring the tracked object. Oracle mode is unavailable live.
+- HTTPS or `localhost` is required for camera access; on refusal the station stays in simulation.
 
 ### Keyboard shortcuts
 
@@ -161,7 +181,7 @@ first crossing, relative to the initial error.
 ### Tests
 
 ```bash
-npm test              # 61 Node unit tests, no browser required
+npm test              # 67 Node unit tests, no browser required
 npm run test:e2e      # 48 Playwright acceptance checks
 ```
 
@@ -222,6 +242,7 @@ Insect_Tracker/
 │  │  ├─ tracker.js         Multi-object tracker and lifecycle
 │  │  ├─ pid.js             PID with anti-windup and derivative filter
 │  │  ├─ camera.js          Pan-tilt actuator with latency and limits
+│  │  ├─ liveCamera.js      Webcam feed (getUserMedia) and digital pan-tilt crop
 │  │  ├─ scene.js           Procedural insects, wind, occlusion
 │  │  ├─ detector.js        Background plate, residual, components, NMS
 │  │  ├─ controller.js      Target prediction and pan/tilt control
@@ -238,7 +259,7 @@ Insect_Tracker/
 │  └─ ui/
 │     └─ charts.js          Trend charts
 ├─ tests/
-│  ├─ core.test.js          61 Node unit tests
+│  ├─ core.test.js          67 Node unit tests
 │  ├─ i18n.test.js          Dictionary parity and locale tests
 │  ├─ e2e.py                Playwright acceptance suite
 │  └─ record_demo.py        Optional screencast demo recorder
@@ -278,6 +299,9 @@ Insect_Tracker/
 - Performance is CPU-bound; frame rate depends on sensor resolution, browser and machine.
 - Metrics are computed over a rolling 20 s window, so short runs are indicative rather than
   exhaustive benchmarks.
+- Live camera mode needs a still webcam: moving the camera floods the detector until the next
+  recalibration, and objects that stop moving are absorbed into the learned background. The
+  digital crop follows objects inside the frame but cannot see beyond the webcam's field of view.
 
 ### Reproducing the reported numbers
 
@@ -335,6 +359,7 @@ Points d'entrée déterministes :
 
 - `http://127.0.0.1:4173/?lang=en` — force l'anglais
 - `http://127.0.0.1:4173/?lang=fr` — force le français
+- `http://127.0.0.1:4173/?source=camera` — démarrer avec la webcam en direct (demande d'accord après le clic sur **Entrer dans la station**)
 - `http://127.0.0.1:4173/dossier.html` — dossier de projet (13 sections, bilingue, imprimable)
 
 Le serveur est un petit serveur statique intégré. Tout serveur statique convient, mais l'application
@@ -367,12 +392,17 @@ fonctionnera pas.
    taux de verrouillage, erreur de centrage, temps de stabilisation, dépassement, latence et cadences
    sont calculés en ligne. La vérité terrain du simulateur sert uniquement d'arbitre.
 
+Avec **Caméra en direct** sélectionnée dans le panneau 02, les étapes 3 à 6 tournent à l'identique
+sur les images réelles de la webcam : le fond est appris depuis la caméra pendant le calibrage, et
+le panoramique virtuel pilote un recadrage numérique dans l'image en direct pour garder l'objet
+sélectionné au centre. Voir [Caméra en direct](#caméra-en-direct-vraie-webcam) ci-dessous.
+
 ### Visite de l'interface
 
 | Panneau | Contenu |
 | --- | --- |
 | **01 Scène** | Scénario, graine, population, vent, occlusion, régénération |
-| **02 Capteur** | Résolution, cadence, champ de vision, exposition/lumière, gain, IR |
+| **02 Capteur** | Source de l'image (simulation / caméra en direct), résolution, cadence, champ de vision, exposition/lumière, gain, IR |
 | **03 Cible** | Politique de cible, sujet sélectionné, verrouillage, cinématique, choix manuel |
 | **04 Commande** | Préréglages PID, gains, anticipation, zone morte, limites, état du support |
 | **05 Détecteur** | Mode, sensibilité, surfaces, modèle de fond, liste des pistes |
@@ -406,6 +436,23 @@ aux ailes rendues, afin que les scores ne soient pas gonflés par un décalage d
   détecteur plus faible.
 - **Oracle** — boîtes issues de la simulation. Claironné dans l'interface ; sert seulement à isoler
   le suiveur et le contrôleur. Jamais utilisé pour les performances publiées.
+
+### Caméra en direct (vraie webcam)
+
+- Le panneau **02 Capteur → Source de l'image** bascule entre le monde simulé et votre webcam
+  (`getUserMedia`, geste de l'utilisateur requis, tout reste local — aucun envoi sur Internet).
+- Le même détecteur Hybride/Mouvement, le même suiveur de Kalman et les mêmes régulateurs PID
+  tournent alors sur les images réelles en 480 × 270 : le fond est appris depuis la caméra pendant
+  le calibrage (restez immobile ~1 s), et un profil de taches plus grand accepte une main, un jouet
+  ou une personne près de l'objectif.
+- La webcam ne peut pas pivoter physiquement : le panoramique virtuel pilote un **recadrage
+  numérique** dans l'image complète (monde 120° × 67,5°, recadré au champ de vision choisi) — la
+  vue se recentre sur l'objet suivi exactement comme dans la simulation. Cliquez une boîte pour
+  suivre cet objet.
+- Il n'y a pas d'arbitre « vérité terrain » sur une vraie caméra : les cartes F1 / mAP / MOTA
+  affichent « — », tandis que l'erreur au centre et le verrouillage continuent de mesurer l'objet
+  suivi. Le mode Oracle est indisponible en direct.
+- Un accès HTTPS ou `localhost` est requis pour la caméra ; en cas de refus, la station reste en simulation.
 
 ### Raccourcis clavier
 
@@ -450,7 +497,7 @@ dépassement est l'excursion maximale au-delà du centre après le premier franc
 ### Tests
 
 ```bash
-npm test              # 61 tests unitaires Node, sans navigateur
+npm test              # 67 tests unitaires Node, sans navigateur
 npm run test:e2e      # 48 vérifications d'acceptation Playwright
 ```
 
@@ -502,7 +549,7 @@ css/app.css / dossier.css      Design du console et du dossier
 js/core/                       Détection, suivi, commande, métriques, moteur
 js/render/                     Monde procédural et rendu capteur/affichage
 js/i18n/                       Dictionnaires anglais et français (597 clés chacun)
-tests/                         61 tests Node + 26 autotests + suite E2E
+tests/                         67 tests Node + 26 autotests + suite E2E
 media/                         Affiches et démonstrations WebM
 ```
 
@@ -536,6 +583,9 @@ media/                         Affiches et démonstrations WebM
 - Les performances sont limitées par le CPU et dépendent de la résolution, du navigateur et de la
   machine.
 - Les métriques utilisent une fenêtre glissante de 20 s ; les courtes exécutions sont indicatives.
+- Le mode caméra en direct exige une webcam immobile : bouger la caméra inonde le détecteur
+  jusqu'au prochain calibrage, et un objet immobile finit absorbé dans le fond appris. Le
+  recadrage numérique suit les objets dans l'image, mais ne voit pas au-delà du champ de la webcam.
 
 ### Contexte académique
 

@@ -186,15 +186,22 @@ export class MetricsEngine {
       targetGt = null,
       processingMs = 0,
       latencyMs = 0,
-      state = ""
+      state = "",
+      // False for the live webcam: there is no referee, so detection/tracking
+      // scores are skipped (they would read 0% for every real object) while
+      // the centre-lock control metrics below keep running.
+      hasGroundTruth = true
     } = frame;
     this.time = time;
+    this.scoredGroundTruth = hasGroundTruth !== false;
     const evalGt = detectionGt || gt;
     const visibleGt = evalGt.filter((g) => g.visible !== false);
     this.lastGtCount = gt.length;
     this.lastDetectionCount = detections.length;
     this.lastTrackCount = tracks.length;
+    this.totalDetections += detections.length;
 
+    if (hasGroundTruth !== false) {
     // Detection evaluation against simulator ground truth at the sensor timestamp.
     const detMatch = matchByIoU(visibleGt, detections, this.matchIoU);
     const tp = detMatch.pairs.length;
@@ -204,7 +211,6 @@ export class MetricsEngine {
     this.detFp += fp;
     this.detFn += fn;
     this.gtFrames += visibleGt.length;
-    this.totalDetections += detections.length;
     for (const iou of detMatch.ious) {
       this.detIouSum += iou;
       this.detMatchCount += 1;
@@ -239,8 +245,10 @@ export class MetricsEngine {
       this.trackToGt.set(tId, gId);
       this.gtToTrack.set(gId, tId);
     }
+    } // hasGroundTruth — live webcam frames skip the referee-scored blocks above.
 
-    // Control evaluation against the selected target's ground truth.
+    // Control evaluation against the selected target (ground truth in
+    // simulation, the tracked object itself in live camera mode).
     if (selectedTrack && this.lastSelectedTrackId !== null && selectedTrack.id !== this.lastSelectedTrackId) {
       this.acquisition = null;
     }
@@ -398,6 +406,7 @@ export class MetricsEngine {
         tracks: this.lastTrackCount,
         gt: this.lastGtCount
       },
+      scoredGroundTruth: this.scoredGroundTruth !== false,
       history: this.history,
       elapsed: Math.max(0, time - this.startTime),
       window: METRIC_WINDOW_SECONDS

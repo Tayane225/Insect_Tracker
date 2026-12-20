@@ -1313,6 +1313,21 @@ input[type="range"]:focus-visible {
   grid-template-columns: repeat(3, 1fr);
 }
 
+.segmented--two {
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 6px;
+}
+
+.segmented button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+body.live-camera #scenePanel .scenario-list,
+body.live-camera #scenePanel .scenario-brief {
+  opacity: 0.45;
+}
+
 .segmented button {
   border: 1px solid transparent;
   background: transparent;

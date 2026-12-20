@@ -69,6 +69,7 @@ let mediaRecorder = null;
 let recordedChunks = [];
 let recordStream = null;
 let splashFallback = 0;
+let pendingLiveCamera = false;
 
 const UI_INTERVAL = 100;
 const CHART_INTERVAL = 250;
@@ -223,6 +224,7 @@ const RENDERER_LABEL_KEYS = [
   "lowLight",
   "rec",
   "cam",
+  "liveCam",
   "fps",
   "lux",
   "pan",
@@ -522,7 +524,8 @@ function createEngine() {
     displayCanvas: $("viewport"),
     initialScenario: "meadow",
     onEvent: pushEvent,
-    onFrame: handleFrame
+    onFrame: handleFrame,
+    liveVideo: $("liveVideo")
   });
   engine.setLabels(rendererLabels());
   window.ATLAS = {
@@ -530,6 +533,7 @@ function createEngine() {
     snapshot: () => engine.getSnapshot(),
     enter: enterStation,
     runSelfTests: runTests,
+    setSource: (source) => setSource(source),
     setLocale,
     getLocale
   };
@@ -577,6 +581,10 @@ function enterStation() {
   }, 700);
   $("viewport")?.focus({ preventScroll: true });
   announce(t("app.ready"));
+  if (pendingLiveCamera) {
+    pendingLiveCamera = false;
+    setSource("camera");
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -594,6 +602,7 @@ function refreshUI(force = false) {
   syncHeader(snapshot);
   syncScene(snapshot);
   syncSensor(snapshot);
+  syncSource(snapshot);
   syncTarget(snapshot);
   syncControl(snapshot);
   syncDetector(snapshot);
@@ -649,6 +658,14 @@ function syncScene(snapshot) {
   setText("stageInsects", t("controls.insectsValue", { count: formatInteger(snapshot.scene.insects) }));
   setText("stageLux", t("units.lux", { value: formatInteger(snapshot.lux) }));
   setText("analyticsScenario", t(scenario.nameKey));
+  if (snapshot.source === "camera") {
+    setText("stageScenarioName", t("source.cameraLive"));
+    setText("stageScenarioTag", t("source.cameraTag"));
+    setText("stageInsects", t("controls.insectsValue", { count: formatInteger(snapshot.confirmedTracks) }));
+    setText("stageLux", t("source.live"));
+    setText("analyticsScenario", t("source.cameraLive"));
+    setText("sceneInsects", t("controls.insectsValue", { count: formatInteger(snapshot.confirmedTracks) }));
+  }
 
   const active = scenario.id;
   for (const card of $("scenarioList")?.querySelectorAll("[data-scenario]") || []) {
@@ -684,7 +701,12 @@ function syncSensor(snapshot) {
       lux: formatInteger(snapshot.lux)
     })}`
   );
-  setText("insectValue", t("controls.insectsValue", { count: formatInteger(snapshot.scene.insects) }));
+  setText(
+    "insectValue",
+    t("controls.insectsValue", {
+      count: formatInteger(snapshot.source === "camera" ? snapshot.confirmedTracks : snapshot.scene.insects)
+    })
+  );
   setText("occlusionValue", formatPercent(snapshot.settings.occlusion * 100, 0));
   setText("windValue", formatPercent(snapshot.settings.wind * 100, 0));
 
@@ -708,6 +730,32 @@ function syncSensor(snapshot) {
   if (detectorChip) detectorChip.dataset.state = calibrating ? "calibrating" : "tracking";
 }
 
+function syncSource(snapshot) {
+  const live = snapshot.source === "camera";
+  document.body.classList.toggle("live-camera", live);
+  for (const button of $("sourceModes")?.querySelectorAll("[data-source]") || []) {
+    const active = button.dataset.source === snapshot.source;
+    button.classList.toggle("is-active", active);
+    button.setAttribute("aria-pressed", active ? "true" : "false");
+  }
+  const cam = snapshot.liveCamera || {};
+  setText(
+    "cameraStatus",
+    live
+      ? cam.ready
+        ? `${t("source.live")} · ${formatInteger(cam.width || 0)} × ${formatInteger(cam.height || 0)}`
+        : t("source.live")
+      : t("source.off")
+  );
+  // Simulation-only controls are disabled in live mode (the engine also ignores them).
+  const simOnlyIds = ["lightRange", "insectRange", "occlusionRange", "windRange", "seedInput", "seedApplyBtn", "regenBtn", "irToggle", "motionBlurToggle", "sensorFps", "speedRange", "gtToggle"];
+  for (const id of simOnlyIds) setDisabled(id, live);
+  for (const card of $("scenarioList")?.querySelectorAll("[data-scenario]") || []) {
+    card.disabled = live;
+    card.setAttribute("aria-disabled", live ? "true" : "false");
+  }
+}
+
 function syncTarget(snapshot) {
   const hasTarget = Boolean(snapshot.target);
   setHidden("targetEmpty", hasTarget);
@@ -727,7 +775,10 @@ function syncTarget(snapshot) {
   const state = snapshot.control.state;
   const species = snapshot.targetSpecies || "unknown";
   setText("targetId", String(target.id).padStart(2, "0"));
-  setText("targetSpecies", speciesLabel(species));
+  setText(
+    "targetSpecies",
+    snapshot.source === "camera" ? t("species.movingObject") : speciesLabel(species)
+  );
   setText("targetState", t(`state.${state}`));
   const chip = $("targetStateChip");
   if (chip) chip.dataset.state = state;
@@ -818,6 +869,11 @@ function syncDetector(snapshot) {
     const active = card.dataset.mode === mode;
     card.classList.toggle("is-active", active);
     card.setAttribute("aria-pressed", active ? "true" : "false");
+    // Oracle reads simulator positions — meaningless (and unavailable) on a real camera.
+    if (card.dataset.mode === "oracle") {
+      card.disabled = snapshot.source === "camera";
+      card.setAttribute("aria-disabled", snapshot.source === "camera" ? "true" : "false");
+    }
   }
   setHidden("oracleWarning", mode !== "oracle");
   setText("detectorMethod", t(`detector.${mode}.name`));
@@ -884,6 +940,21 @@ function syncMetrics(snapshot) {
   setText("metricTrackCount", formatInteger(tracking.active));
   setText("metricLosses", formatInteger(control.losses));
 
+  if (snapshot.source === "camera" || m.scoredGroundTruth === false) {
+    // No referee on a real camera: detection/tracking scores would be fake 0%.
+    setText("metricF1", "—");
+    setText("metricPrecision", "—");
+    setText("metricRecall", "—");
+    setText("metricMap", "—");
+    setText("metricMeanIou", "—");
+    setText("metricMota", "—");
+    setText("metricMotp", "—");
+    setText("metricMotp2", "—");
+    setText("metricIds", "—");
+    setText("metricIds2", "—");
+    setText("metricGt", "—");
+  }
+
   setText("sessionTime", formatClockShort(m.elapsed));
   const elapsedNode = document.querySelector('[data-dynamic="sessionElapsed"]');
   if (elapsedNode) setText(elapsedNode, t("metrics.sessionElapsed", { time: formatClockShort(m.elapsed) }));
@@ -900,7 +971,8 @@ function syncInputs(snapshot) {
 
 function updateTransportUI(snapshot = null) {
   const running = snapshot ? snapshot.running : engine?.running;
-  const labelKey = running ? "transport.pause" : "transport.play";
+  const live = (snapshot?.source || engine?.settings?.source) === "camera";
+  const labelKey = live ? (running ? "transport.pauseLive" : "transport.playLive") : running ? "transport.pause" : "transport.play";
   setText("playLabel", t(labelKey));
   setAttr("playBtn", "title", t(labelKey));
   setAttr("playBtn", "aria-label", t(labelKey));
@@ -986,8 +1058,28 @@ function resetScenario() {
   refreshUI(true);
 }
 
+async function setSource(source) {
+  if (!engine) return;
+  const next = source === "camera" ? "camera" : "simulation";
+  if (engine.settings.source === next) return;
+  try {
+    await engine.setSource(next);
+  } catch (error) {
+    console.error(error);
+    // The engine already emitted events.cameraError, which toasts as danger.
+    refreshUI(true);
+    return;
+  }
+  addToast(t(next === "camera" ? "toast.cameraOn" : "toast.cameraOff"), next === "camera" ? "success" : "info");
+  refreshUI(true);
+}
+
 function selectScenario(id) {
   if (!engine) return;
+  if (engine.settings.source === "camera") {
+    addToast(t("source.simOnly"), "warning");
+    return;
+  }
   const scenario = SCENARIOS.find((item) => item.id === id);
   if (!scenario) return;
   engine.loadScenario(id);
@@ -1532,6 +1624,10 @@ function wireControls() {
     updatePolicyHint(event.target.value);
     refreshUI(true);
   });
+  on("sourceModes", "click", (event) => {
+    const button = event.target.closest("[data-source]");
+    if (button && !button.disabled) setSource(button.dataset.source);
+  });
   on("nextTargetBtn", "click", cycleTarget);
   on("releaseTargetBtn", "click", releaseTarget);
 
@@ -1688,6 +1784,7 @@ function wireControls() {
   });
   window.addEventListener("beforeunload", () => {
     if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+    try { engine?.liveFeed?.stop(); } catch { /* camera already stopped */ }
   });
 }
 
@@ -1725,6 +1822,8 @@ function onLocaleChanged(locale, changed) {
 function boot() {
   if (splashVersion) splashVersion.textContent = `v${APP.version}`;
   splashEnter.disabled = true;
+  // ?source=camera starts the webcam right after the (gesture) Enter click.
+  pendingLiveCamera = new URLSearchParams(window.location.search).get("source") === "camera";
   setLocale(getLocale(), { silent: true });
   applyTranslations(document);
 

@@ -4,10 +4,12 @@ import {
   DETECTOR_DEFAULTS,
   DEFAULT_PID,
   FOV_PRESETS,
+  LIVE_CAMERA,
   PID_PRESETS,
   SCENARIOS,
   TRACKER_DEFAULTS
 } from "./constants.js";
+import { LiveCameraFeed } from "./liveCamera.js";
 import { angleDelta, clamp, bboxFromAngles } from "./utils.js";
 import { inView } from "./geometry.js";
 import { Scene } from "./scene.js";
@@ -44,19 +46,24 @@ function nearestGt(list, track) {
 }
 
 export class SimulationEngine {
-  constructor({ sensorCanvas, displayCanvas, initialScenario = "meadow", onEvent = null, onFrame = null } = {}) {
+  constructor({ sensorCanvas, displayCanvas, initialScenario = "meadow", onEvent = null, onFrame = null, liveVideo = null } = {}) {
     this.sensorCanvas = sensorCanvas;
     this.displayCanvas = displayCanvas;
     this.onEvent = onEvent;
     this.onFrame = onFrame;
     this.started = false;
     this.recording = false;
+    // Live webcam source (optional). Created lazily by the UI via setSource();
+    // the simulation remains the default and needs no camera permission.
+    this.liveFeed = new LiveCameraFeed(liveVideo);
+    this._sourceSwitching = false;
 
     const scenario = SCENARIOS.find((s) => s.id === initialScenario) || SCENARIOS[0];
     const preset = FOV_PRESETS.find((p) => p.id === scenario.fovId);
     this.scenario = scenario;
     this.theme = scenario.theme;
     this.settings = {
+      source: "simulation",
       scenarioId: scenario.id,
       light: scenario.light,
       wind: scenario.wind,
@@ -167,6 +174,60 @@ export class SimulationEngine {
 
   stop() {
     this.started = false;
+    this.liveFeed?.stop();
+    if (this.settings.source === "camera") this.settings.source = "simulation";
+  }
+
+  get isLiveCamera() {
+    return this.settings.source === "camera" && !!this.liveFeed?.ready;
+  }
+
+  get source() {
+    return this.settings.source;
+  }
+
+  /**
+   * Switch the image source. "camera" asks the browser for the webcam
+   * (user gesture required), then reuses the whole loop on live frames:
+   * a digital pan-tilt crop feeds the same detector, tracker and controller.
+   * On any failure the simulation keeps running and the error is rethrown
+   * for the UI toast. Switching back releases the camera light.
+   */
+  async setSource(source) {
+    const next = source === "camera" ? "camera" : "simulation";
+    if (next === this.settings.source || this._sourceSwitching) return this.settings.source;
+    if (next === "camera") {
+      this._sourceSwitching = true;
+      try {
+        await this.liveFeed.start({
+          width: this.settings.sensorWidth,
+          height: this.settings.sensorHeight,
+          frameRate: this.settings.fps
+        });
+      } catch (error) {
+        this.emit("events.cameraError", { message: error?.name || "Error" }, "detection", "danger");
+        throw error;
+      } finally {
+        this._sourceSwitching = false;
+      }
+      this.settings.source = "camera";
+      this.settings.speed = 1;
+      if (this.settings.detectorMode === "oracle") this.settings.detectorMode = "hybrid";
+      this.detector.configure({ maxArea: LIVE_CAMERA.maxArea, maxBlobPx: LIVE_CAMERA.maxBlobPx, bgAlpha: 0.02 });
+      this._resetRun("liveCamera");
+      this.emit("events.cameraOn", {}, "detection", "success");
+      return this.settings.source;
+    }
+    this.liveFeed.stop();
+    this.settings.source = "simulation";
+    this.detector.configure({
+      maxArea: DETECTOR_DEFAULTS.maxArea,
+      maxBlobPx: DETECTOR_DEFAULTS.maxBlobPx,
+      bgAlpha: DETECTOR_DEFAULTS.bgAlpha
+    });
+    this._resetRun("simulation");
+    this.emit("events.cameraOff", {}, "system", "info");
+    return this.settings.source;
   }
 
   _loop(ts) {
@@ -211,10 +272,32 @@ export class SimulationEngine {
   _advance(dt) {
     this.time += dt;
     this.camera.update(dt, this.time);
-    if (!this.calibrating) this.scene.update(dt, this.time);
+    // Live camera: the world is the real room. The simulated insects stay
+    // frozen and hidden; only the virtual pan-tilt pose advances.
+    if (!this.isLiveCamera && !this.calibrating) this.scene.update(dt, this.time);
   }
 
   _capture() {
+    if (this.isLiveCamera) {
+      const fov = this.camera.fov;
+      const eff = this.renderer.renderLiveCamera({
+        video: this.liveFeed.video,
+        feed: this.liveFeed,
+        camera: this.camera,
+        fov
+      });
+      this.camera.pan = eff.pan;
+      this.camera.tilt = eff.tilt;
+      this.lastRender = {
+        pose: { pan: this.camera.pan, tilt: this.camera.tilt },
+        fov,
+        gt: [],
+        at: this.time,
+        live: true
+      };
+      if (this.calibrating) this.calibrationFramesReady = true;
+      return;
+    }
     const sensorW = this.sensorCanvas.width;
     const sensorH = this.sensorCanvas.height;
     const fov = this.camera.fov;
@@ -274,7 +357,10 @@ export class SimulationEngine {
     let detections = [];
     const frame = this.lastRender;
     if (frame) {
-      if (this.settings.detectorMode === "oracle") {
+      const live = this.isLiveCamera;
+      // Oracle reads simulator positions, so it cannot exist in live mode.
+      const mode = live && this.settings.detectorMode === "oracle" ? "hybrid" : this.settings.detectorMode;
+      if (mode === "oracle") {
         detections = this.detector.oracleDetect(frame.gt);
       } else {
         detections = this.detector.detect(
@@ -284,7 +370,11 @@ export class SimulationEngine {
           sensorW,
           sensorH,
           this.time,
-          { mode: this.settings.detectorMode, background: this._backgroundPlate(frame), light: this.settings.light }
+          // Live: no exact plate exists — the adaptive background model learned
+          // during calibration (median of live frames) is warped by the pose.
+          live
+            ? { mode, background: null, light: 0.8 }
+            : { mode, background: this._backgroundPlate(frame), light: this.settings.light }
         ).detections;
       }
       this.detectionFps = this.detectionFps * 0.9 + (1 / Math.max(dt, 1e-4)) * 0.1;
@@ -303,10 +393,13 @@ export class SimulationEngine {
 
     const targetTrack = control.targetId !== null ? this.tracker.trackById(control.targetId) : null;
     const targetSnap = targetTrack ? targetTrack.snapshot(this.time) : null;
-    const gtCurrent = this.scene.getGroundTruth(this.camera, this.camera.fov, sensorW, sensorH, { margin: 1.5 });
-    const gtEval = this.scene.getGroundTruth(this.camera, this.camera.fov, sensorW, sensorH, { margin: 0 });
-    const targetGt = targetSnap ? nearestGt(gtCurrent, targetSnap) : null;
-    this.targetGt = targetGt;
+    const live = this.isLiveCamera;
+    const gtCurrent = live ? [] : this.scene.getGroundTruth(this.camera, this.camera.fov, sensorW, sensorH, { margin: 1.5 });
+    const gtEval = live ? [] : this.scene.getGroundTruth(this.camera, this.camera.fov, sensorW, sensorH, { margin: 0 });
+    // Live centre-lock metrics measure the tracked object against the pose —
+    // the track itself is the only reference a real camera can offer.
+    const targetGt = live ? targetSnap : targetSnap ? nearestGt(gtCurrent, targetSnap) : null;
+    this.targetGt = live ? null : targetGt;
     this.lastErrorPx = {
       x: (control.error.pan / this.camera.fov) * DISPLAY_W,
       y: (control.error.tilt / this.camera.fov) * DISPLAY_W
@@ -330,6 +423,7 @@ export class SimulationEngine {
       height: DISPLAY_H,
       selectedTrack: targetSnap,
       targetGt,
+      hasGroundTruth: !live,
       processingMs: this.detector.lastStats.ms,
       latencyMs: this.camera.latencyMs,
       state: control.state
@@ -394,8 +488,8 @@ export class SimulationEngine {
       tracks: this.trackSnapshots,
       detections: this.detections,
       targetId,
-      groundTruth: this.calibrating || !frame ? [] : frame.gt,
-      showGroundTruth: this.settings.showGroundTruth && !this.calibrating,
+      groundTruth: this.calibrating || !frame || this.isLiveCamera ? [] : frame.gt,
+      showGroundTruth: this.settings.showGroundTruth && !this.calibrating && !this.isLiveCamera,
       showDetections: this.settings.showDetections && !this.calibrating,
       overlays: this.settings.overlays,
       paused: !this.running && !this.calibrating,
@@ -405,8 +499,11 @@ export class SimulationEngine {
       metrics,
       fps: this.settings.fps,
       recording: this.recording,
-      lowLight: this.settings.light < LOW_LIGHT,
-      sensorLabel: `${sensorW} × ${sensorH}`
+      lowLight: !this.isLiveCamera && this.settings.light < LOW_LIGHT,
+      liveCamera: this.isLiveCamera,
+      sensorLabel: this.isLiveCamera
+        ? `${this.liveFeed.state().width || sensorW} × ${this.liveFeed.state().height || sensorH}`
+        : `${sensorW} × ${sensorH}`
     });
   }
 
@@ -470,6 +567,7 @@ export class SimulationEngine {
   }
 
   _updateLowLight() {
+    if (this.isLiveCamera) { this.lowLightActive = false; return; }
     const low = this.settings.light < LOW_LIGHT;
     if (low && !this.lowLightActive) {
       this.lowLightActive = true;
@@ -537,38 +635,45 @@ export class SimulationEngine {
   }
 
   setSpeed(value) {
-    this.settings.speed = clamp(Number(value) || 1, 0.25, 3);
+    // Live video runs in real time; time-scaling would desync the tracker.
+    this.settings.speed = this.isLiveCamera ? 1 : clamp(Number(value) || 1, 0.25, 3);
   }
 
   setLighting(value, { recalibrate = false } = {}) {
+    if (this.isLiveCamera) return;
     this.settings.light = clamp(Number(value) || 0, 0.02, 1);
     if (recalibrate) this.beginCalibration("light");
   }
 
   setInsectCount(value) {
+    if (this.isLiveCamera) return;
     const count = clamp(Math.round(Number(value) || 1), 1, 8);
     this.settings.insectCount = count;
     this.scene.setInsectCount(count);
   }
 
   setOcclusion(value, { recalibrate = false } = {}) {
+    if (this.isLiveCamera) return;
     this.settings.occlusion = clamp(Number(value) || 0, 0, 1);
     this.scene.setOcclusion(this.settings.occlusion);
     if (recalibrate) this.beginCalibration("occlusion");
   }
 
   setWind(value, { recalibrate = false } = {}) {
+    if (this.isLiveCamera) return;
     this.settings.wind = clamp(Number(value) || 0, 0, 1);
     this.scene.setWind(this.settings.wind);
     if (recalibrate) this.beginCalibration("wind");
   }
 
   setIR(value) {
+    if (this.isLiveCamera) return;
     this.settings.ir = Boolean(value);
     this.beginCalibration("ir");
   }
 
   setMotionBlur(value) {
+    if (this.isLiveCamera) return;
     this.settings.motionBlur = Boolean(value);
   }
 
@@ -594,7 +699,8 @@ export class SimulationEngine {
   }
 
   setDetectorMode(mode) {
-    const valid = ["hybrid", "motion", "oracle"].includes(mode) ? mode : "hybrid";
+    let valid = ["hybrid", "motion", "oracle"].includes(mode) ? mode : "hybrid";
+    if (this.isLiveCamera && valid === "oracle") valid = "hybrid";
     this.settings.detectorMode = valid;
     if (valid === "oracle") {
       this.emit("events.oracle", {}, "detection", "warning");
@@ -759,7 +865,7 @@ export class SimulationEngine {
   }
 
   setGroundTruth(value) {
-    this.settings.showGroundTruth = Boolean(value);
+    this.settings.showGroundTruth = this.isLiveCamera ? false : Boolean(value);
   }
 
   setDetections(value) {
@@ -767,6 +873,7 @@ export class SimulationEngine {
   }
 
   loadScenario(id) {
+    if (this.isLiveCamera) return this.scenario;
     const scenario = SCENARIOS.find((s) => s.id === id);
     if (!scenario) return null;
     const preset = FOV_PRESETS.find((p) => p.id === scenario.fovId);
@@ -795,6 +902,11 @@ export class SimulationEngine {
   }
 
   resetScenario() {
+    if (this.isLiveCamera) {
+      // Transport reset in live mode relearns the background from the webcam.
+      this._resetRun("liveCamera");
+      return;
+    }
     this._resetRun("reset");
     this.emit("events.scenarioRebuilt", { seed: this.settings.seed }, "system", "info");
   }
@@ -819,6 +931,7 @@ export class SimulationEngine {
   }
 
   setSeed(seed) {
+    if (this.isLiveCamera) return;
     const next = clamp(Math.round(Number(seed) || 1), 1, 999999);
     this.settings.seed = next;
     this.scene = new Scene({
@@ -887,8 +1000,10 @@ export class SimulationEngine {
       detectionList: this.detections,
       detectorStats: { ...this.detector.lastStats },
       metrics,
+      source: settings.source,
+      liveCamera: this.liveFeed.state(),
       lux: this.getLux(),
-      lowLight: settings.light < LOW_LIGHT,
+      lowLight: !this.isLiveCamera && settings.light < LOW_LIGHT,
       recording: this.recording,
       stepTest: { ...this.stepTest },
       displayWidth: DISPLAY_W,
