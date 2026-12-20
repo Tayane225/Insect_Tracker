@@ -19,6 +19,7 @@ export class KalmanFilter {
     this._Sinv = new Float64Array(4);
   }
 
+  /** (Re)initialise state and covariance at a known az/el. */
   init(az, el, vaz = 0, vel = 0) {
     this.x[0] = az;
     this.x[1] = el;
@@ -37,6 +38,7 @@ export class KalmanFilter {
     this.measurementNoise = Math.max(0.015, stdDeg);
   }
 
+  /** Constant-velocity prediction step (state and covariance). */
   predict(dt) {
     const d = Math.max(0, dt);
     this.lastDt = d;
@@ -129,12 +131,14 @@ export class KalmanFilter {
     return { y, Sinv, det };
   }
 
+  /** Mahalanobis distance of a candidate measurement (association gate). */
   gatingDistance(zAz, zEl) {
     const { y, Sinv } = this._innovation(zAz, zEl);
     const d2 = y[0] * (Sinv[0] * y[0] + Sinv[1] * y[1]) + y[1] * (Sinv[2] * y[0] + Sinv[3] * y[1]);
     return Math.sqrt(Math.max(0, d2));
   }
 
+  /** Fuse one az/el measurement into the state and covariance. */
   update(zAz, zEl, rStd = null) {
     if (!this.initialized) {
       this.init(zAz, zEl);
@@ -188,6 +192,7 @@ export class KalmanFilter {
     return { vaz: this.x[2], vel: this.x[3] };
   }
 
+  /** Position extrapolated `dt` seconds ahead, without mutating the filter. */
   predicted(dt) {
     return {
       az: this.x[0] + this.x[2] * dt,

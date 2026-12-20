@@ -1,3 +1,7 @@
+/*
+ * utils.js — small shared helpers: scalars, angles, seeded randomness,
+ * statistics, boxes and formatting primitives. No dependencies, no state.
+ */
 export const DEG = Math.PI / 180;
 export const RAD = 180 / Math.PI;
 
@@ -22,6 +26,7 @@ export function angleDelta(a, b) {
   return wrapAngle(b - a);
 }
 
+/** Absolute shortest angular distance, in degrees. */
 export function angularDistance(a, b) {
   return Math.abs(angleDelta(a, b));
 }
@@ -34,11 +39,13 @@ export function radToDeg(r) {
   return r * RAD;
 }
 
+/** Smooth 0→1 easing curve (no jumps at the ends). */
 export function smoothstep(t) {
   const x = clamp(t, 0, 1);
   return x * x * (3 - 2 * x);
 }
 
+/** Exponential approach of `current` toward `target` over `dt` seconds. */
 export function expApproach(current, target, rate, dt) {
   return target + (current - target) * Math.exp(-rate * dt);
 }
@@ -55,10 +62,12 @@ export function mulberry32(seed) {
   };
 }
 
+/** Uniform random value in [lo, hi) from a seeded generator. */
 export function randRange(rng, lo, hi) {
   return lo + (hi - lo) * rng();
 }
 
+/** Gaussian sample via Box–Muller, driven by the seeded generator. */
 export function gaussian(rng, mean = 0, std = 1) {
   let u = 0;
   let v = 0;
@@ -85,6 +94,7 @@ export function boxBlur3(src, w, h) {
   return out;
 }
 
+/** Median of a numeric array (0 for an empty array). */
 export function median(values) {
   if (!values.length) return 0;
   const sorted = [...values].sort((a, b) => a - b);
@@ -92,6 +102,7 @@ export function median(values) {
   return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
+/** Interpolated percentile (p in [0, 1]) of a numeric array. */
 export function percentile(values, p) {
   if (!values.length) return 0;
   const sorted = [...values].sort((a, b) => a - b);
@@ -109,6 +120,7 @@ export function sigmoid(x) {
   return 1 / (1 + Math.exp(-x));
 }
 
+/** Division that returns `fallback` instead of Infinity/NaN. */
 export function safeDivide(a, b, fallback = 0) {
   return b === 0 || !Number.isFinite(b) ? fallback : a / b;
 }
@@ -117,6 +129,7 @@ export function nowSeconds() {
   return performance.now() / 1000;
 }
 
+/** Axis-aligned angular box {x1, y1, x2, y2, w, h} around (az, el). */
 export function bboxFromAngles(az, el, wDeg, hDeg) {
   return {
     x1: az - wDeg / 2,
@@ -128,6 +141,7 @@ export function bboxFromAngles(az, el, wDeg, hDeg) {
   };
 }
 
+/** Intersection-over-union of two angular boxes, in [0, 1]. */
 export function bboxIoU(a, b) {
   const x1 = Math.max(a.x1, b.x1);
   const y1 = Math.max(a.y1, b.y1);
@@ -140,10 +154,12 @@ export function bboxIoU(a, b) {
   return union <= 0 ? 0 : inter / union;
 }
 
+/** Centre direction of an angular box. */
 export function bboxCenter(b) {
   return { az: (b.x1 + b.x2) / 2, el: (b.y1 + b.y2) / 2 };
 }
 
+/** Hit test for a point inside a rotated ellipse (used for leaf occlusion). */
 export function pointInRotatedEllipse(px, py, cx, cy, rx, ry, rotation) {
   const c = Math.cos(-rotation);
   const s = Math.sin(-rotation);
@@ -154,6 +170,7 @@ export function pointInRotatedEllipse(px, py, cx, cy, rx, ry, rotation) {
   return (x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1;
 }
 
+/** Arithmetic mean (0 for an empty array). */
 export function average(values) {
   if (!values.length) return 0;
   let sum = 0;
@@ -161,6 +178,7 @@ export function average(values) {
   return sum / values.length;
 }
 
+/** Sample standard deviation (0 with fewer than two values). */
 export function stddev(values) {
   if (values.length < 2) return 0;
   const mean = average(values);
@@ -169,6 +187,7 @@ export function stddev(values) {
   return Math.sqrt(sum / (values.length - 1));
 }
 
+/** Join a dotted i18n key path ("panel" + "scene" → "panel.scene"). */
 export function pathKey(prefix, key) {
   return prefix ? `${prefix}.${key}` : key;
 }

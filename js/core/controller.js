@@ -1,3 +1,11 @@
+/*
+ * controller.js — target selection and pan-tilt servo control.
+ *
+ * State machine: calibrating → searching → acquiring → tracking, with
+ * coasting when the selected track is briefly unseen. Each frame the target
+ * position is predicted across the actuator latency, then two PID loops
+ * (plus velocity feed-forward) produce the pan/tilt velocity commands.
+ */
 import { DEFAULT_PID, CAMERA, LOCK_TOLERANCE_RATIO } from "./constants.js";
 import { PIDController } from "./pid.js";
 import { angleDelta, clamp } from "./utils.js";
@@ -83,6 +91,7 @@ export class CameraController {
     this.pidTilt.configure({ outMin: -maxSpeed, outMax: maxSpeed });
   }
 
+  /** Transition helper that records when the state was entered. */
   setState(state, time) {
     if (state !== this.state) {
       this.lastState = this.state;
@@ -91,6 +100,7 @@ export class CameraController {
     }
   }
 
+  /** Clear integrators, lock and search history; back to calibrating. */
   reset(time = 0) {
     this.pidPan.reset();
     this.pidTilt.reset();
@@ -109,6 +119,7 @@ export class CameraController {
     this.lastPrediction = null;
   }
 
+  /** Enter the search sweep centred on the current pose. */
   startSearch(time) {
     this.setState(CONTROL_STATES.SEARCHING, time);
     this.searchStart = time;
@@ -118,6 +129,11 @@ export class CameraController {
     this.pidTilt.reset();
   }
 
+  /**
+   * One control step: pick/keep the target, predict it across the latency,
+   * run both PID loops with feed-forward, and report the new state. During
+   * calibration the mount simply holds still.
+   */
   update({ time, dt, policy = null, sensorFps = 30, fov = 58, calibration = false, calibrationProgress = 0 }) {
     if (policy) this.policy = policy;
     if (calibration) {
@@ -166,6 +182,7 @@ export class CameraController {
     }
 
     const sinceSeen = selected.timeSinceSeen(time);
+    // Aim where the target will be when the command actually takes effect.
     const horizon = this.camera.latencyMs / 1000 + 1 / Math.max(10, sensorFps) * 0.75;
     const predicted = selected.positionAt(horizon);
     const target = {
@@ -179,6 +196,8 @@ export class CameraController {
     this.error = { pan: errPan, tilt: errTilt };
 
     const lockTolDeg = fov * LOCK_TOLERANCE_RATIO;
+    // Feed-forward fades out while the target is unseen, so a stale velocity
+    // cannot drag the camera away from the predicted position.
     const ffScale = clamp(1 - sinceSeen / 0.85, 0, 1) * clamp(this.feedforward, 0, 1.5);
     const predVel = selected.kf?.velocity?.() || { vaz: selected.vaz ?? 0, vel: selected.vel ?? 0 };
     const ffPan = (selected.kf ? selected.kf.vaz : predVel.vaz ?? 0) * ffScale;
@@ -204,6 +223,7 @@ export class CameraController {
     return this.snapshot(time);
   }
 
+  /** Sinusoidal sweep used while no confirmed track is available. */
   runSearch(time) {
     const elapsed = time - this.searchStart;
     const phase = elapsed * 0.9;
@@ -218,6 +238,7 @@ export class CameraController {
     this.lastCommand = { pan: panOut, tilt: tiltOut };
   }
 
+  /** State/error/command snapshot for the engine, HUD and telemetry. */
   snapshot(time = 0) {
     this.timeInState = Math.max(0, time - this.stateChangedAt);
     return {

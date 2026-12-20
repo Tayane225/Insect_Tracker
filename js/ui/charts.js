@@ -1,3 +1,10 @@
+/*
+ * charts.js — the two telemetry trend charts (panel 06).
+ *
+ * TrendChart redraws a scrolling window (default 20 s) of the metrics
+ * history on a HiDPI canvas: centre error with its tolerance band, or
+ * pan/tilt against the target bearing. Labels come from i18n.
+ */
 const MUTED = "rgba(196, 209, 184, 0.52)";
 const GRID = "rgba(205, 222, 190, 0.1)";
 const LIME = "#c8f06b";
@@ -5,6 +12,7 @@ const CYAN = "#71d6c3";
 const AMBER = "#ffb25c";
 const MONO = '"Cascadia Mono", "Consolas", "Courier New", monospace';
 
+/** Round an axis maximum up to a clean 1/2/5 × 10ⁿ step. */
 function niceMax(value) {
   if (!Number.isFinite(value) || value <= 0) return 1;
   const power = 10 ** Math.floor(Math.log10(value));
@@ -18,6 +26,7 @@ function rounded(value, digits = 0) {
   return Math.round(value * p) / p;
 }
 
+/** Retina-aware scrolling chart bound to one canvas element. */
 export class TrendChart {
   constructor(canvas, options = {}) {
     this.canvas = canvas;
@@ -107,6 +116,7 @@ export class TrendChart {
     return this.history.filter((p) => p.t >= start && p.t <= now + 0.001);
   }
 
+  /** Centre-error series with tolerance band and out-of-tolerance markers. */
   _error(ctx, w, h) {
     const pad = this._padding();
     const plotW = w - pad.l - pad.r;
@@ -214,6 +224,7 @@ export class TrendChart {
     ctx.restore();
   }
 
+  /** Pan/tilt pose against the (dashed) target bearing. */
   _panTilt(ctx, w, h) {
     const pad = this._padding();
     const plotW = w - pad.l - pad.r;
@@ -351,6 +362,7 @@ export class TrendChart {
     ctx.fillText(this.labels.noData ?? "Waiting for telemetry", w / 2, h / 2);
   }
 
+  /** Detach the resize observer (call when the chart is discarded). */
   destroy() {
     this._observer.disconnect();
   }

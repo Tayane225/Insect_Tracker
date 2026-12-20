@@ -1,4 +1,8 @@
 <!DOCTYPE html>
+<!-- ATLAS — application shell. Static structure only: all text is injected
+     from the EN/FR dictionaries (data-i18n*), and all behaviour lives in
+     js/main.js + js/core/*. Panels: 01 Scene, 02 Sensor, 03 Target,
+     04 Control, 05 Detector, 06 Telemetry. -->
 <html lang="en" data-locale="en">
 <head>
   <meta charset="utf-8">
@@ -46,6 +50,7 @@
     <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m8 10 4 4 4-4"/></symbol>
   </svg>
 
+  <!-- Splash screen: visible until calibration finishes and the operator enters. -->
   <div class="splash" id="splash" role="dialog" aria-modal="true" aria-labelledby="splashTitle">
     <div class="splash__grid" aria-hidden="true"></div>
     <div class="splash__scan" aria-hidden="true"></div>
@@ -79,6 +84,7 @@
   </div>
 
   <div class="app" id="app">
+    <!-- Top bar: brand, live status, mission clock/FPS, language and utility actions. -->
     <header class="topbar" id="topbar">
       <div class="brand">
         <svg class="brand__mark" viewBox="0 0 48 48" aria-hidden="true">
@@ -131,6 +137,7 @@
       </nav>
     </header>
 
+    <!-- Workspace: left rail (01–02), centre stage, right rail (03–05). -->
     <main class="workspace" id="workspace">
       <aside class="rail rail--left" data-i18n-aria="nav.sceneSensor" aria-label="Scene and sensor">
         <section class="panel" id="scenePanel" aria-labelledby="scenePanelTitle">
@@ -264,6 +271,7 @@
         </section>
       </aside>
 
+      <!-- Centre stage: viewport canvas, transport bar and selection hint. -->
       <section class="stage-column" aria-labelledby="stageHeading">
         <div class="stage-head">
           <div class="stage-head__title">
@@ -579,6 +587,7 @@
       </aside>
     </main>
 
+    <!-- Panel 06: telemetry cards, trend charts and the event log. -->
     <section class="analytics" id="analytics" aria-labelledby="analyticsTitle">
       <header class="analytics__head">
         <div class="analytics__titles">
@@ -686,6 +695,7 @@
       </div>
     </section>
 
+    <!-- Footer: build tag, privacy note and live rates. -->
     <footer class="footer">
       <div class="footer__build" id="footerBuild">ATLAS v1.0.0 · 2026.10</div>
       <div class="footer__notice"><span data-i18n="footer.notice">Educational simulation · AIE401</span><span class="footer__dot">·</span><span data-i18n="footer.data">Simulated sensor data</span></div>
@@ -699,6 +709,7 @@
   <div class="toasts" id="toasts" aria-live="polite" aria-atomic="false"></div>
   <div class="sr-only" id="liveRegion" aria-live="polite"></div>
 
+  <!-- Operator guide dialog (tabs: guide / controls / metrics / about). -->
   <dialog class="modal modal--wide" id="helpDialog" aria-labelledby="helpTitle">
     <div class="modal__frame">
       <header class="modal__head">
@@ -809,6 +820,7 @@
     </div>
   </dialog>
 
+  <!-- Self-test dialog: runs the 26 in-browser checks on demand. -->
   <dialog class="modal" id="testsDialog" aria-labelledby="testsTitle">
     <div class="modal__frame">
       <header class="modal__head">
@@ -848,6 +860,7 @@
     <div class="noscript">JavaScript is required to run the ATLAS simulation. / JavaScript est requis pour exécuter la simulation ATLAS.</div>
   </noscript>
 
+  <!-- Off-screen capture targets: sensor frame canvas + live video element. -->
   <canvas id="sensorCanvas" width="1280" height="720" hidden aria-hidden="true"></canvas>
   <video id="liveVideo" playsinline muted hidden aria-hidden="true"></video>
 

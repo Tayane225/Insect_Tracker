@@ -1,3 +1,10 @@
+/*
+ * en.js — English dictionary.
+ *
+ * Every user-visible string is a key in this file (and its French twin).
+ * Keys and {placeholders} must match fr.js exactly; parity is enforced by
+ * tests/i18n.test.js, so add new keys to both dictionaries together.
+ */
 export const en = {
   "meta.locale": "en-CA",
   "meta.htmlLang": "en",

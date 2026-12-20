@@ -1,3 +1,9 @@
+/*
+ * i18n.test.js — dictionary parity and formatting tests.
+ *
+ * Guarantees that en.js and fr.js expose the same keys with the same
+ * {placeholders}, and that locale-aware formatting behaves as documented.
+ */
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 

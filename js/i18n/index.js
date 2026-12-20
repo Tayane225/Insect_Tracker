@@ -1,3 +1,8 @@
+/*
+ * i18n/index.js — locale selection, translation lookup and locale-aware
+ * number/date formatting. Detection order: ?lang= URL parameter, then the
+ * saved preference, then the browser language, then English.
+ */
 import { en } from "./en.js";
 import { fr } from "./fr.js";
 
@@ -9,6 +14,7 @@ let currentLocale = "en";
 const listeners = new Set();
 let storageAvailable = true;
 
+/** Resolve the starting locale (URL → storage → browser → English). */
 function detectLocale() {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -46,6 +52,7 @@ export function isStorageAvailable() {
   return storageAvailable;
 }
 
+/** Switch locale, persist it, sync <html>/title and notify listeners. */
 export function setLocale(locale, options = {}) {
   const next = SUPPORTED_LOCALES.includes(locale) ? locale : "en";
   const changed = next !== currentLocale;
@@ -84,6 +91,7 @@ export function hasKey(key) {
     Object.prototype.hasOwnProperty.call(DICTIONARIES.en, key);
 }
 
+/** Translate a key; falls back to English, then to the key itself. */
 export function t(key, params = {}) {
   const dict = DICTIONARIES[currentLocale] || en;
   let value = dict[key];
@@ -101,6 +109,8 @@ export function interpolate(value, params = {}) {
     return match;
   });
 }
+
+/* ---- Locale-aware formatting (French uses a decimal comma, etc.) ---- */
 
 export function formatNumber(value, options = {}) {
   if (!Number.isFinite(value)) return "—";
@@ -151,6 +161,7 @@ export function formatDuration(seconds) {
   return formatClock(s);
 }
 
+/** Apply translations to every [data-i18n*] element under `root`. */
 export function applyTranslations(root = document) {
   const scope = root || document;
   for (const el of scope.querySelectorAll("[data-i18n]")) {
@@ -182,6 +193,7 @@ export function applyTranslations(root = document) {
   return scope;
 }
 
+/** Verify both dictionaries expose exactly the same keys (test helper). */
 export function checkParity() {
   const enKeys = Object.keys(en).sort();
   const frKeys = Object.keys(fr).sort();

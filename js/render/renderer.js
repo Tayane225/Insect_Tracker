@@ -1,3 +1,12 @@
+/*
+ * renderer.js — all Canvas 2D painting.
+ *
+ * One shared scene painter feeds three targets (display sensor,
+ * detector-resolution frame, background plate) so static pixels cancel
+ * exactly in the detector difference. Live-camera frames skip the world
+ * painter and draw the digital crop instead. Overlays (boxes, reticle,
+ * HUD) are composited on the display canvas only.
+ */
 import { INSECT_SPECIES, LOCK_TOLERANCE_RATIO } from "../core/constants.js";
 import { projectAzEl, projectBox, verticalFov } from "../core/geometry.js";
 import { clamp, mulberry32, wrapAngle } from "../core/utils.js";
@@ -7,13 +16,16 @@ import { buildWorldCanvas, drawWorldRegion } from "./background.js";
 const DISPLAY_W = 1440;
 const DISPLAY_H = 810;
 
+/** Condensed UI font stack used by canvas labels. */
 function font(size, weight = 600) {
   return `${weight} ${size}px Bahnschrift, "Arial Narrow", "Segoe UI", sans-serif`;
 }
+/** Monospace font stack for numeric HUD text. */
 function mono(size, weight = 500) {
   return `${weight} ${size}px "Cascadia Mono", "Consolas", "Courier New", monospace`;
 }
 
+/** Small filled label chip; returns its size for layout chaining. */
 function chip(ctx, text, x, y, options = {}) {
   const size = options.size ?? 19;
   ctx.font = options.mono === false ? font(size, 600) : mono(size, 500);
@@ -43,6 +55,7 @@ function alignRightChip(ctx, text, right, y, options = {}) {
   return chip(ctx, text, right - w, y, options);
 }
 
+/** Detection/track bracket: four corners only, so the subject stays visible. */
 function cornerBox(ctx, x, y, w, h, color, options = {}) {
   const length = Math.min(options.length ?? 14, w * 0.32, h * 0.32);
   const lw = options.lineWidth ?? 2;
@@ -60,6 +73,7 @@ function cornerBox(ctx, x, y, w, h, color, options = {}) {
   }
 }
 
+/** Dashed circle helper (centre-lock tolerance ring). */
 function dashedCircle(ctx, x, y, r, color, dash = [8, 9], width = 1.5) {
   ctx.save();
   ctx.setLineDash(dash);
@@ -547,6 +561,7 @@ export class SimRenderer {
     return { targetTrack };
   }
 
+  /** Paint one insect: flapping wings, body markings and motion-blur ghosts. */
   drawInsect(ctx, insect, camera, fov, sw, sh, time, motionBlur) {
     const p = projectAzEl(insect.az, insect.el, camera, fov, sw, sh);
     const margin = 40;
@@ -641,6 +656,7 @@ export class SimRenderer {
     ctx.restore();
   }
 
+  /** Foreground leaf clusters, drawn above insects so they truly occlude. */
   drawOccluders(ctx, occluders, camera, fov, sw, sh, theme, light) {
     if (!occluders.length) return;
     const fovV = verticalFov(fov, sw, sh);
@@ -675,6 +691,7 @@ export class SimRenderer {
     ctx.restore();
   }
 
+  /** Thirds grid, frame marks and sensor corners drawn under the overlays. */
   drawGrid(ctx, dw, dh, tolPx) {
     ctx.save();
     ctx.strokeStyle = "rgba(209, 225, 194, 0.07)";
@@ -705,6 +722,7 @@ export class SimRenderer {
     void tolPx;
   }
 
+  /** Heading tape at the top of the viewport, centred on the camera pan. */
   drawBearingTape(ctx, dw, camera, fov) {
     ctx.save();
     ctx.globalAlpha = 0.58;
@@ -741,6 +759,7 @@ export class SimRenderer {
     ctx.restore();
   }
 
+  /** Corner brackets plus ID/confidence label for one track. */
   drawTrack(ctx, track, camera, fov, dw, dh, options) {
     const b = projectBox(track.az, track.el, Math.max(0.15, track.wDeg), Math.max(0.15, track.hDeg), camera, fov, dw, dh);
     if (b.x + b.w < -10 || b.x > dw + 10 || b.y + b.h < -10 || b.y > dh + 10) return;
@@ -783,6 +802,7 @@ export class SimRenderer {
     }
   }
 
+  /** Fading polyline of the selected track's recent positions. */
   drawTrackTrail(ctx, track, camera, fov, dw, dh) {
     if (!track.trail || track.trail.length < 2) return;
     ctx.save();
@@ -801,6 +821,7 @@ export class SimRenderer {
     ctx.restore();
   }
 
+  /** Heads-up strip: sensor label, light/source, pose, latency and state. */
   drawHud(ctx, data) {
     const { dw, dh, camera, fov, light, ir, fps, metrics, controlState, sensorLabel, targetTrack, lowLight, liveCamera } = data;
     ctx.textBaseline = "middle";
@@ -876,6 +897,7 @@ export class SimRenderer {
     }
   }
 
+  /** Full-screen calibration overlay with a scanning line and progress bar. */
   drawCalibration(ctx, dw, dh, progress) {
     const p = clamp(progress, 0, 1);
     ctx.fillStyle = "rgba(4, 8, 6, 0.72)";
@@ -908,6 +930,7 @@ export class SimRenderer {
     ctx.fillText(`${Math.round(p * 100)}%`, dw / 2, barY + 30);
   }
 
+  /** Rotating dashed ring shown while the controller sweeps for a target. */
   drawSearch(ctx, dw, dh, time) {
     ctx.save();
     ctx.translate(dw / 2, dh / 2);
@@ -928,6 +951,7 @@ export class SimRenderer {
     ctx.fillText(this.labels.searchingDetail, dw / 2, dh / 2 + Math.min(dw, dh) * 0.22 + 54);
   }
 
+  /** Centred title/detail message (e.g. the paused overlay). */
   drawCenteredStatus(ctx, dw, dh, title, detail, color) {
     ctx.fillStyle = "rgba(4, 8, 6, 0.28)";
     ctx.fillRect(0, 0, dw, dh);
@@ -940,6 +964,7 @@ export class SimRenderer {
     ctx.fillText(detail, dw / 2, dh / 2 + 28);
   }
 
+  /** Lower-left caption card (used by recordings/demos). */
   drawCaption(ctx, dw, dh, caption) {
     const x = 70;
     const w = Math.min(700, dw - 140);

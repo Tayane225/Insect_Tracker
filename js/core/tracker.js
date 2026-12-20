@@ -1,3 +1,13 @@
+/*
+ * tracker.js — SORT-style multi-object tracking.
+ *
+ * Each track carries a constant-velocity Kalman filter. Detections are
+ * matched to predictions with a Hungarian assignment whose cost mixes
+ * angular distance, size and colour; unmatched detections spawn tentative
+ * tracks, tracks confirm after a few hits, coast briefly when unseen, and
+ * are deleted after the coast limit. Identity is therefore preserved
+ * through crossings and short occlusions.
+ */
 import { TRACKER_DEFAULTS } from "./constants.js";
 import { KalmanFilter } from "./kalman.js";
 import { hungarian } from "./hungarian.js";
@@ -9,6 +19,7 @@ export function resetTrackIdCounter(value = 1) {
   nextTrackId = value;
 }
 
+/** Normalised RGB distance in [0, 1]; 0 when either colour is unknown. */
 function colorDistance(a, b) {
   if (!a || !b) return 0;
   const dr = (a.r ?? 0) - (b.r ?? 0);
@@ -17,6 +28,7 @@ function colorDistance(a, b) {
   return Math.sqrt(dr * dr + dg * dg + db * db) / 1.732;
 }
 
+/** One tracked subject: Kalman state plus size, colour, age and trail. */
 export class Track {
   constructor(detection, time, options) {
     this.id = nextTrackId++;
@@ -46,6 +58,7 @@ export class Track {
     this.appearanceMatches = 0;
   }
 
+  /** Advance the Kalman filter to `time` without a measurement. */
   predictTo(time) {
     const dt = Math.max(0, time - this.lastUpdate);
     if (dt > 1e-6) {
@@ -56,6 +69,7 @@ export class Track {
     return this;
   }
 
+  /** Fuse a matched detection: update state, appearance and hit counter. */
   applyDetection(detection, time) {
     this.kf.update(detection.az, detection.el, Math.max(0.03, (detection.sizeDeg ?? this.sizeDeg) * 0.1));
     this.hits += 1;
@@ -92,6 +106,7 @@ export class Track {
   get vaz() { return this.kf.vaz; }
   get vel() { return this.kf.vel; }
 
+  /** Predicted position `dt` seconds from now (used by the controller). */
   positionAt(dt = 0) {
     const p = this.kf.predicted(dt);
     return { az: p.az, el: p.el };
@@ -101,6 +116,7 @@ export class Track {
     return Math.max(0, time - this.lastSeen);
   }
 
+  /** Plain-object view of the track for rendering and the UI. */
   snapshot(time) {
     return {
       id: this.id,
@@ -124,6 +140,7 @@ export class Track {
   }
 }
 
+/** Track manager: prediction, gated assignment, spawning and pruning. */
 export class SortTracker {
   constructor(options = {}) {
     this.gateDeg = options.gateDeg ?? TRACKER_DEFAULTS.gateDeg;
@@ -162,11 +179,17 @@ export class SortTracker {
     return this.tracks.find((t) => t.id === id) || null;
   }
 
+  /**
+   * One tracking step. Returns snapshots of the confirmed tracks.
+   * The association gate widens with time unseen, which lets a briefly
+   * occluded subject be reacquired under the same identity.
+   */
   update(detections, time) {
     const dets = (detections || []).filter(
       (d) => Number.isFinite(d.az) && Number.isFinite(d.el) && (d.conf ?? 0.25) >= 0.22
     );
 
+    // 1) Predict every track to now, then assume a miss until matched.
     for (const track of this.tracks) {
       track.predictTo(time);
       track.markMissed(time - track.lastUpdate);
@@ -204,6 +227,7 @@ export class SortTracker {
       }
     }
 
+    // 2) Unmatched detections spawn tentative tracks.
     for (let j = 0; j < dets.length; j++) {
       if (matched.has(j)) continue;
       if (this.tracks.length >= this.maxTracks) {
@@ -221,6 +245,7 @@ export class SortTracker {
       if (track.confirmed) track.confirmedAge = time - track.createdAt;
     }
 
+    // 3) Prune tracks unseen for too long (tentative ones sooner).
     const before = this.confirmedTracks.length;
     this.tracks = this.tracks.filter((track) => {
       const since = track.timeSinceSeen(time);
@@ -233,6 +258,7 @@ export class SortTracker {
     return this.confirmedTracks.map((t) => t.snapshot(time));
   }
 
+  /** Choose the track to follow: manual lock first, then the sticky target, then the policy. */
   selectTarget(policy = "confidence", camera = { pan: 0, tilt: 0 }, currentId = null, manualId = null) {
     const confirmed = this.confirmedTracks;
     if (manualId !== null) {

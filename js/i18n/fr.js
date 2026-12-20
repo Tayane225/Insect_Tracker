@@ -1,3 +1,10 @@
+/*
+ * fr.js — French dictionary.
+ *
+ * Every user-visible string is a key in this file (and its English twin).
+ * Keys and {placeholders} must match en.js exactly; parity is enforced by
+ * tests/i18n.test.js, so add new keys to both dictionaries together.
+ */
 export const fr = {
   "meta.locale": "fr-FR",
   "meta.htmlLang": "fr",

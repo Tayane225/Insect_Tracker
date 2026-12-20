@@ -39,6 +39,7 @@ TARGET_SECONDS = 82.0
 
 
 def find_ffmpeg() -> str:
+    """Locate ffmpeg (Windows install path first, then PATH) or abort."""
     for candidate in (r"C:\ffmpeg\bin\ffmpeg.exe", "ffmpeg"):
         if os.path.sep in candidate:
             if pathlib.Path(candidate).exists():
@@ -49,6 +50,7 @@ def find_ffmpeg() -> str:
 
 
 def main() -> int:
+    """Drive the real UI in Chromium, capture frames and encode the demo WebM."""
     if TMP.exists():
         shutil.rmtree(TMP)
     RAW.mkdir(parents=True)

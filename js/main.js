@@ -1,3 +1,11 @@
+/*
+ * main.js — UI bootstrap and wiring.
+ *
+ * Owns everything the operator touches: splash flow, engine creation,
+ * snapshot→DOM synchronisation (panels 01–06), transport/recording,
+ * dialogs, toasts, keyboard shortcuts and live-camera switching. Rendering
+ * and simulation itself live in engine.js and its core/render modules.
+ */
 import { SimulationEngine } from "./core/engine.js";
 import {
   APP,

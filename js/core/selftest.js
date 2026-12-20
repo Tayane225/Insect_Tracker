@@ -1,3 +1,10 @@
+/*
+ * selftest.js — the 26 in-browser self-tests (Tests button / window.ATLAS).
+ *
+ * Each test is a small deterministic check against the same modules the
+ * live loop uses; runSelfTests executes them in order and reports by group.
+ * Node-side coverage lives in tests/core.test.js and tests/i18n.test.js.
+ */
 import {
   angleDelta,
   bboxFromAngles,

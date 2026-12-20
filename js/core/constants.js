@@ -1,3 +1,12 @@
+/*
+ * constants.js — every tunable default in one place.
+ *
+ * Scenarios, species, camera limits, PID/detector/tracker defaults and UI
+ * metadata live here so the engine, renderer and interface share one
+ * source of truth (and tests can pin the values down).
+ */
+
+// Application identity and persisted-preferences key.
 export const APP = {
   name: "ATLAS",
   version: "1.0.0",
@@ -6,6 +15,7 @@ export const APP = {
   storageKey: "atlas.insect-tracker.v1"
 };
 
+// Angular world extent and the equirectangular backdrop resolution.
 export const WORLD = {
   azMin: -140,
   azMax: 140,
@@ -15,6 +25,7 @@ export const WORLD = {
   mapHeight: 2048
 };
 
+// Virtual pan-tilt mount: travel, speed, latency and jitter defaults.
 export const CAMERA = {
   defaultPan: 0,
   defaultTilt: 0,
@@ -30,12 +41,14 @@ export const CAMERA = {
   jitterDeg: 0.006
 };
 
+// Horizontal field-of-view presets offered in the Sensor panel.
 export const FOV_PRESETS = [
   { id: "wide", fov: 70, labelKey: "optics.wide" },
   { id: "standard", fov: 58, labelKey: "optics.standard" },
   { id: "tele", fov: 42, labelKey: "optics.tele" }
 ];
 
+// Sensor resolutions offered in the Sensor panel (detector stays at 480×270).
 export const SENSOR_PRESETS = [
   { id: "640x360", width: 640, height: 360, label: "640 × 360" },
   { id: "960x540", width: 960, height: 540, label: "960 × 540" },
@@ -44,6 +57,7 @@ export const SENSOR_PRESETS = [
 
 export const FPS_OPTIONS = [24, 30, 60];
 
+// Species flight/appearance parameters (size, speed, agility, wingbeat, colours).
 export const INSECT_SPECIES = {
   bee: {
     id: "bee",
@@ -119,6 +133,7 @@ export const INSECT_SPECIES = {
 
 export const SPECIES_ORDER = ["bee", "moth", "fly", "butterfly", "syrphid"];
 
+// The six field scenarios: light, wind, occlusion, population and species mix.
 export const SCENARIOS = [
   {
     id: "meadow",
@@ -218,6 +233,7 @@ export const SCENARIOS = [
   }
 ];
 
+// Detector methods exposed in the Detector panel (Hybrid is the reported default).
 export const DETECTORS = [
   {
     id: "hybrid",
@@ -239,6 +255,7 @@ export const DETECTORS = [
   }
 ];
 
+// Automatic target-acquisition policies (manual lock always wins).
 export const TARGET_POLICIES = [
   { id: "confidence", nameKey: "policy.confidence" },
   { id: "centre", nameKey: "policy.centre" },
@@ -247,6 +264,7 @@ export const TARGET_POLICIES = [
   { id: "manual", nameKey: "policy.manual" }
 ];
 
+// PID tuning presets (Smooth / Balanced / Sport) and the running defaults.
 export const PID_PRESETS = {
   gentle: {
     pan: { kp: 3.1, ki: 0.16, kd: 0.12 },
@@ -272,6 +290,7 @@ export const DEFAULT_PID = {
   ffStaleLimit: 0.9
 };
 
+// Detector defaults: sensitivity, blob gates, calibration and working size.
 export const DETECTOR_DEFAULTS = {
   sensitivity: 0.56,
   minArea: 4,
@@ -299,6 +318,7 @@ export const LIVE_CAMERA = {
   maxArea: 16000
 };
 
+// Tracker defaults: association gate, coast time, confirmation and noise model.
 export const TRACKER_DEFAULTS = {
   gateDeg: 7.5,
   maxAge: 0.95,
@@ -310,9 +330,11 @@ export const TRACKER_DEFAULTS = {
   sizeWeight: 0.22
 };
 
+// Telemetry window and the centre-lock tolerance (5% of frame width).
 export const METRIC_WINDOW_SECONDS = 20;
 export const LOCK_TOLERANCE_RATIO = 0.05;
 
+// Human-readable light bands used by the Illumination slider label.
 export const LIGHT_LEVELS = [
   { max: 0.06, key: "light.night" },
   { max: 0.22, key: "light.veryLow" },
@@ -321,8 +343,10 @@ export const LIGHT_LEVELS = [
   { max: 1.01, key: "light.day" }
 ];
 
+// Severity levels for the event log and toasts.
 export const EVENT_LEVELS = ["info", "success", "warning", "danger"];
 
+// Keyboard shortcuts shown in the operator guide (handled in main.js).
 export const KEYBOARD_SHORTCUTS = [
   ["Space", "shortcut.playPause"],
   ["R", "shortcut.reset"],

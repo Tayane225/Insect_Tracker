@@ -1,3 +1,11 @@
+/*
+ * scene.js — the simulated living world (simulation source only).
+ *
+ * Insects fly with a steering model: pick a target point, accelerate
+ * toward it, add a species-specific sideways wander, bounce off the world
+ * bounds. Foreground leaf clusters sway with the wind and occlude them.
+ * Live-camera mode never updates this scene.
+ */
 import {
   INSECT_SPECIES,
   SPECIES_ORDER,
@@ -27,6 +35,7 @@ const GT_EXTENTS = {
   syrphid: { w: 1.45, h: 1.45 }
 };
 
+/** Weighted species draw driven by the scene's seeded generator. */
 function pickSpecies(weights, rng, fallback = "bee") {
   const entries = Object.entries(weights || {});
   if (!entries.length) return fallback;
@@ -54,6 +63,7 @@ export class Scene {
     this.reset();
   }
 
+  /** (Re)spawn the population and occluders deterministically from the seed. */
   reset() {
     this.rng = mulberry32(this.seed);
     this.time = 0;
@@ -119,6 +129,7 @@ export class Scene {
     this.wind = clamp(value, 0, 1);
   }
 
+  /** Rebuild the occluder clusters for a new occlusion level. */
   setOcclusion(value) {
     const next = clamp(value, 0, 1);
     if (Math.abs(next - this.occlusion) < 0.01) return;
@@ -142,6 +153,7 @@ export class Scene {
     }
   }
 
+  /** Grow or trim the population in place (no full reset). */
   setInsectCount(count) {
     const next = clamp(Math.round(count), 1, 8);
     if (next === this.insects.length) return;
@@ -181,6 +193,11 @@ export class Scene {
     }
   }
 
+  /**
+   * Advance flight: retarget periodically, steer toward the aim point with
+   * a lateral wander, clamp speed, bounce at the bounds, animate wings and
+   * record trails. Called only for the simulation source, never when live.
+   */
   update(dt, time) {
     this.time = time;
     const step = clamp(dt, 0, 0.05);
@@ -243,6 +260,7 @@ export class Scene {
     }
   }
 
+  /** Wind-driven offset/rotation of one occluder cluster at `time`. */
   occluderSway(occluder, time = this.time) {
     const wind = this.wind;
     return {
@@ -252,6 +270,7 @@ export class Scene {
     };
   }
 
+  /** True when a direction falls under any swaying leaf ellipse. */
   isOccluded(az, el, time = this.time) {
     for (const o of this.occluders) {
       const sway = this.occluderSway(o, time);
@@ -277,6 +296,7 @@ export class Scene {
     return false;
   }
 
+  /** Occluders with their drawn (swayed) pose baked in, for the renderer. */
   getOccluders(time = this.time) {
     return this.occluders.map((o) => {
       const sway = this.occluderSway(o, time);
@@ -284,6 +304,12 @@ export class Scene {
     });
   }
 
+  /**
+   * Referee data for the camera view: insects inside the field of view
+   * (plus margin), with wing-matched box extents and occlusion flags.
+   * Used only to score metrics and for the oracle detector — never as
+   * input to the real detectors.
+   */
   getGroundTruth(camera, fovH, width, height, options = {}) {
     const fovV = verticalFov(fovH, width, height);
     const margin = options.margin ?? 0.2;

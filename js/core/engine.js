@@ -1,3 +1,12 @@
+/*
+ * engine.js — simulation/live engine: the frame loop and system wiring.
+ *
+ * Every rendered frame runs exactly one fresh capture through
+ * detect → track → control → measure, so detection never reads a stale
+ * image. Two image sources feed the same loop: the simulated world
+ * (default) and the live webcam, where a digital pan-tilt crop replaces
+ * the rendered sensor (see liveCamera.js).
+ */
 import {
   APP,
   CAMERA,
@@ -24,6 +33,7 @@ import { SimRenderer, DISPLAY_W, DISPLAY_H } from "../render/renderer.js";
 const LOW_LIGHT = 0.3;
 const STATUS_INTERVAL = 4;
 
+/** Deep-copy the per-axis PID gains so presets cannot mutate shared state. */
 function copyGains(gains) {
   return {
     pan: { kp: gains.pan.kp, ki: gains.pan.ki, kd: gains.pan.kd },
@@ -31,6 +41,7 @@ function copyGains(gains) {
   };
 }
 
+/** Closest ground-truth subject to a track, within a size-scaled gate. */
 function nearestGt(list, track) {
   let best = null;
   let bestDist = Infinity;
@@ -269,6 +280,7 @@ export class SimulationEngine {
     requestAnimationFrame(this._loop);
   }
 
+  /** Advance clock and actuator pose; the simulated world only when not live. */
   _advance(dt) {
     this.time += dt;
     this.camera.update(dt, this.time);
@@ -277,6 +289,7 @@ export class SimulationEngine {
     if (!this.isLiveCamera && !this.calibrating) this.scene.update(dt, this.time);
   }
 
+  /** Render one fresh sensor + detector frame pair for this instant. */
   _capture() {
     if (this.isLiveCamera) {
       const fov = this.camera.fov;
@@ -330,6 +343,7 @@ export class SimulationEngine {
     if (this.calibrating) this.calibrationFramesReady = true;
   }
 
+  /** Detect, track, control and measure on the frame just captured. */
   _process(dt) {
     if (this.calibrating) {
       this.controller.update({
@@ -435,6 +449,7 @@ export class SimulationEngine {
     this._updateStepTest();
   }
 
+  /** Exact background plate for this pose (cached per frame/pose/light). */
   _backgroundPlate(frame) {
     const cache = this.backgroundCache;
     if (
@@ -468,6 +483,7 @@ export class SimulationEngine {
     return canvas;
   }
 
+  /** Composite sensor, tracks and HUD onto the display canvas. */
   _present() {
     const sensorW = this.sensorCanvas.width;
     const sensorH = this.sensorCanvas.height;
@@ -543,6 +559,7 @@ export class SimulationEngine {
     this.emit("events.calibrated", {}, "system", "success");
   }
 
+  /** Translate control-state changes into user-facing log events. */
   _trackEvents(control) {
     const state = control.state;
     if (control.targetId !== this.lastTargetId) {
@@ -950,6 +967,7 @@ export class SimulationEngine {
     this.setSeed((this.settings.seed % 999999) + 1);
   }
 
+  /** Everything the UI renders, as one plain snapshot object. */
   getSnapshot() {
     const time = this.time;
     const control = this.controller.snapshot(time);

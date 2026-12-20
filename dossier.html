@@ -1,4 +1,8 @@
 <!DOCTYPE html>
+<!-- ATLAS — project dossier (13 sections, bilingual, printable).
+     Each text carries data-en / data-fr twins; the EN/FR buttons in the
+     top bar swap them without reloading. Structure: top bar, hero with
+     key results, executive summary, table of contents + article, footer. -->
 <html lang="en" data-locale="en">
 <head>
   <meta charset="utf-8">
@@ -12,6 +16,7 @@
 <body class="dossier-body">
   <a class="skip-link" href="#main" data-en="Skip to content" data-fr="Aller au contenu">Skip to content</a>
 
+  <!-- Top bar: brand, section navigation, language switch and print action. -->
   <header class="dossier-top">
     <a class="dossier-brand" href="index.html">
       <span class="dossier-brand__mark" aria-hidden="true">A</span>
@@ -38,6 +43,7 @@
   </header>
 
   <main id="main" class="dossier-main">
+    <!-- Hero: headline, links to the simulator and reference-run metrics. -->
     <section class="dossier-hero" aria-labelledby="dossierTitle">
       <div class="dossier-hero__copy">
         <p class="dossier-kicker" data-en="AIE401 · Project dossier · Simulation 04" data-fr="AIE401 · Dossier de projet · Simulation 04">AIE401 · Project dossier · Simulation 04</p>
@@ -73,6 +79,7 @@
       </div>
     </section>
 
+    <!-- Two-column layout: sticky table of contents + the 13 article sections. -->
     <div class="dossier-layout">
       <aside class="dossier-toc" aria-labelledby="tocTitle">
         <p class="dossier-panel-label" id="tocTitle" data-en="Contents" data-fr="Sommaire">Contents</p>
@@ -576,6 +583,7 @@ npm run test:e2e     # Playwright end-to-end suite
     </div>
   </main>
 
+  <!-- Footer: project credits and demo links. -->
   <footer class="dossier-footer">
     <div>
       <strong>ATLAS</strong>

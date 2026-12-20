@@ -17,6 +17,7 @@ export class PIDController {
     this.reset();
   }
 
+  /** Update gains/limits live without resetting the controller state. */
   configure(options = {}) {
     if (options.kp !== undefined) this.kp = options.kp;
     if (options.ki !== undefined) this.ki = options.ki;
@@ -28,6 +29,7 @@ export class PIDController {
     if (options.derivativeFilter !== undefined) this.derivativeFilter = options.derivativeFilter;
   }
 
+  /** Clear integrator, derivative filter and saturation flag. */
   reset() {
     this.integral = 0;
     this.prevError = 0;
@@ -37,6 +39,10 @@ export class PIDController {
     this.saturated = false;
   }
 
+  /**
+   * One PID step. The integral term only commits when the clamped output
+   * is not pushing further into saturation (conditional anti-windup).
+   */
   compute(error, dt) {
     const step = Math.max(1e-5, dt);
     const absError = Math.abs(error);

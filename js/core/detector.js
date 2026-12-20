@@ -1,6 +1,16 @@
+/*
+ * detector.js — classical image-space insect detector (480 × 270 working image).
+ *
+ * Pipeline: subtract the background (exact plate in simulation, adaptive
+ * median model warped by the camera pose otherwise), threshold the maximum
+ * RGB residual, clean the mask morphologically, label connected components,
+ * gate by area/shape/confidence, then non-maximum-suppress. The detector
+ * only ever sees pixels — never simulator coordinates (except Oracle mode).
+ */
 import { DETECTOR_DEFAULTS } from "./constants.js";
 import { clamp, sigmoid } from "./utils.js";
 
+/** Median of one channel across calibration samples (tiny insertion sort). */
 function medianSmall(samples, count, offset, stride) {
   // Insertion sort on a tiny reusable buffer.
   const buf = medianSmall.buffer;
@@ -71,6 +81,7 @@ export class InsectDetector {
     this.lastDetectionCounts = 0;
   }
 
+  /** Live-tune sensitivity/gates; changing the working width resets calibration. */
   configure(options = {}) {
     let reset = false;
     if (options.detectorWidth && options.detectorWidth !== this.width) {
@@ -112,6 +123,7 @@ export class InsectDetector {
     this.calibrationIndex = 0;
   }
 
+  /** Start collecting background samples (subjects are hidden/frozen). */
   beginCalibration(time = 0) {
     this.calibrating = true;
     this.calibrated = false;
@@ -123,6 +135,7 @@ export class InsectDetector {
     this.calibrationStartedAt = time;
   }
 
+  /** Sample one calibration frame down to working resolution; returns progress 0–1. */
   addCalibrationFrame(sourceCanvas, camera, fovH, sensorW, sensorH) {
     this.fovH = fovH;
     this.sensorW = sensorW;
@@ -139,6 +152,7 @@ export class InsectDetector {
     return this.progress;
   }
 
+  /** Freeze the per-pixel median of the samples as the background model. */
   finishCalibration(camera) {
     if (!this.calibrating) return;
     const samples = this.calibrationSamples;
@@ -179,6 +193,7 @@ export class InsectDetector {
     return out;
   }
 
+  /** Benchmark-only detections straight from ground truth (simulation source). */
   oracleDetect(groundTruth, confidence = 0.96) {
     if (!groundTruth) return [];
     return groundTruth
@@ -194,6 +209,12 @@ export class InsectDetector {
       }));
   }
 
+  /**
+   * Run the full pipeline on one fresh frame and return world-space
+   * detections {az, el, wDeg, hDeg, sizeDeg, conf, color}. With `plate`
+   * the background is subtracted exactly; without it, the adaptive model
+   * is warped by the pose change since the last frame.
+   */
   detect(sourceCanvas, camera, fovH, sensorW, sensorH, time, options = {}) {
     const started = performance.now();
     this.time = time;
@@ -530,6 +551,7 @@ export class InsectDetector {
     return { detections: kept, stats: this.lastStats };
   }
 
+  /** 3×3 binary dilation (first half of the morphological closing). */
   _dilate(src, dst, w, h) {
     dst.fill(0);
     for (let y = 0; y < h; y++) {
@@ -549,6 +571,7 @@ export class InsectDetector {
     }
   }
 
+  /** 3×3 binary erosion (second half of the closing). */
   _erode(src, dst, w, h) {
     dst.fill(0);
     for (let y = 1; y < h - 1; y++) {

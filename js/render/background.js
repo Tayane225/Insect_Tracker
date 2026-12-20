@@ -1,3 +1,10 @@
+/*
+ * background.js — procedural equirectangular world backdrops.
+ *
+ * Each theme is painted once onto a 4096 × 2048 canvas (seeded, so a seed
+ * always builds the same world); the renderer then blits the region that
+ * matches the camera pose. Palettes drive sky, hills, ground and clutter.
+ */
 import { WORLD } from "../core/constants.js";
 import { clamp, mulberry32, randRange } from "../core/utils.js";
 
@@ -76,10 +83,14 @@ const PALETTES = {
   }
 };
 
+/** Placeholder kept for palette blending; currently returns the first colour. */
 function lerpColor(a, b, t) {
+  void b;
+  void t;
   return a;
 }
 
+/** Path helper: rounded rectangle (radius clamped to half-size). */
 function roundedRect(ctx, x, y, w, h, r) {
   const rr = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
@@ -91,6 +102,7 @@ function roundedRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
+/** Sky gradient, sun/moon glow and (for night) stars above the horizon. */
 function drawSky(ctx, W, H, horizon, palette, rng, theme) {
   const grad = ctx.createLinearGradient(0, 0, 0, horizon);
   grad.addColorStop(0, palette.skyTop);
@@ -174,6 +186,7 @@ function drawSky(ctx, W, H, horizon, palette, rng, theme) {
   ctx.fillRect(0, horizon - 140, W, 210);
 }
 
+/** Two distant hill ridges meeting at the horizon line. */
 function drawHills(ctx, W, horizon, palette, rng) {
   for (let layer = 0; layer < 2; layer++) {
     const yBase = horizon - 50 + layer * 34;
@@ -194,6 +207,7 @@ function drawHills(ctx, W, horizon, palette, rng) {
   }
 }
 
+/** Ground gradient with textured grass/structure detail below the horizon. */
 function drawGround(ctx, W, H, horizon, palette, rng, theme) {
   const grad = ctx.createLinearGradient(0, horizon, 0, H);
   grad.addColorStop(0, palette.fieldTop);
@@ -248,6 +262,7 @@ function drawGround(ctx, W, H, horizon, palette, rng, theme) {
   }
 }
 
+/** Scattered flower/plant speckles that give the detector its clutter. */
 function drawFlowers(ctx, W, H, horizon, palette, rng, theme) {
   const flowers = 210;
   for (let i = 0; i < flowers; i++) {
@@ -321,6 +336,7 @@ function drawFlowers(ctx, W, H, horizon, palette, rng, theme) {
   }
 }
 
+/** Dense leaf texture for the hedge theme backdrop band. */
 function drawHedgeLeaves(ctx, W, H, horizon, palette, rng) {
   const leaves = 1100;
   for (let i = 0; i < leaves; i++) {
@@ -348,6 +364,7 @@ function drawHedgeLeaves(ctx, W, H, horizon, palette, rng) {
   ctx.globalAlpha = 1;
 }
 
+/** Greenhouse rows of potted plants on a structured floor. */
 function drawGreenhouseFloor(ctx, W, H, horizon, palette, rng) {
   ctx.save();
   ctx.globalAlpha = 0.3;
@@ -422,6 +439,7 @@ function drawGreenhouseFloor(ctx, W, H, horizon, palette, rng) {
   ctx.restore();
 }
 
+/** Clean laboratory bench surface for the control scenario. */
 function drawLabFloor(ctx, W, H, horizon, palette, rng) {
   const grad = ctx.createLinearGradient(0, horizon, 0, H);
   grad.addColorStop(0, "#aeb0a4");
@@ -490,6 +508,7 @@ function drawLabFloor(ctx, W, H, horizon, palette, rng) {
   ctx.globalAlpha = 1;
 }
 
+/** Fine monochrome grain so flat areas still carry sensor-like texture. */
 function overlayGrain(ctx, W, H, rng) {
   ctx.save();
   ctx.globalAlpha = 0.055;
@@ -501,6 +520,7 @@ function overlayGrain(ctx, W, H, rng) {
   ctx.restore();
 }
 
+/** Soft radial darkening toward the backdrop edges. */
 function addVignette(ctx, W, H) {
   const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.24, W / 2, H / 2, Math.max(W, H) * 0.72);
   g.addColorStop(0, "rgba(0,0,0,0)");
@@ -510,6 +530,7 @@ function addVignette(ctx, W, H) {
   ctx.fillRect(0, 0, W, H);
 }
 
+/** Paint a complete backdrop for a theme/seed (unknown themes fall back to meadow). */
 export function buildWorldCanvas(themeName, seed) {
   const theme = PALETTES[themeName] ? themeName : "meadow";
   const palette = PALETTES[theme];
@@ -535,6 +556,7 @@ export function buildWorldCanvas(themeName, seed) {
   return canvas;
 }
 
+/** Blit the backdrop region matching the camera pose and field of view. */
 export function drawWorldRegion(ctx, worldCanvas, camera, fovH, width, height) {
   const fovV = fovH * (height / width);
   const azRange = WORLD.azMax - WORLD.azMin;
@@ -546,6 +568,7 @@ export function drawWorldRegion(ctx, worldCanvas, camera, fovH, width, height) {
   ctx.drawImage(worldCanvas, srcX, srcY, srcW, srcH, 0, 0, width, height);
 }
 
+/** Palette lookup with the meadow theme as fallback. */
 export function themePalette(themeName) {
   return PALETTES[themeName] || PALETTES.meadow;
 }

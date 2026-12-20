@@ -1,3 +1,10 @@
+/*
+ * core.test.js — Node unit tests for the pure core modules (no browser).
+ *
+ * Covers geometry, Kalman filtering, Hungarian assignment (cross-checked
+ * against brute force), PID, tracker lifecycle, metrics, scene determinism
+ * and the live-camera crop/profile. Run with: npm test
+ */
 import { test, describe } from "node:test";
 import assert from "node:assert/strict";
 
@@ -55,6 +62,8 @@ import { LiveCameraFeed, computeLiveCrop, livePoseLimits } from "../js/core/live
 const FOV = 58;
 const W = 1440;
 const H = 810;
+
+/* Shared fixtures: minimal detection / ground-truth / metrics-frame builders. */
 
 function makeDetection(az, el, extra = {}) {
   return {

@@ -8,6 +8,8 @@ export function hungarian(costMatrix) {
   const cols = costMatrix[0].length;
   if (!cols) return { assignment: new Array(rows).fill(-1), cost: 0 };
 
+  // Solve the transposed problem when there are more rows than columns,
+  // so the augmenting-path sweep always iterates over the smaller side.
   const transpose = rows > cols;
   const n = transpose ? cols : rows;
   const m = transpose ? rows : cols;

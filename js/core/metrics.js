@@ -1,3 +1,11 @@
+/*
+ * metrics.js — the online referee.
+ *
+ * Detection is scored against visible ground truth (IoU matching),
+ * tracking CLEAR-MOT style, and control by centre error of the selected
+ * target. In live-camera mode there is no referee: pass hasGroundTruth
+ * false to skip detection/tracking scores while centre-lock still records.
+ */
 import {
   DETECTOR_DEFAULTS,
   LOCK_TOLERANCE_RATIO,
@@ -6,6 +14,7 @@ import {
 import { hungarian } from "./hungarian.js";
 import { bboxFromAngles, bboxIoU, clamp, safeDivide } from "./utils.js";
 
+/** Angular box for a ground-truth record (rebuilt when not precomputed). */
 function gtBox(g) {
   if (g.angularBox) return g.angularBox;
   const w = Math.max(0.1, g.wDeg ?? g.sizeDeg ?? 0.5);
@@ -13,6 +22,7 @@ function gtBox(g) {
   return bboxFromAngles(g.az, g.el, w, h);
 }
 
+/** Optimal GT↔detection pairing by box overlap (Hungarian on 1 − IoU). */
 function matchByIoU(gt, detections, minIoU) {
   if (!gt.length || !detections.length) {
     return { pairs: [], unmatchedGt: gt.map((_, i) => i), unmatchedDet: detections.map((_, i) => i), ious: [] };
@@ -52,6 +62,7 @@ function matchByIoU(gt, detections, minIoU) {
   return { pairs, unmatchedGt, unmatchedDet, ious };
 }
 
+/** Optimal GT↔track pairing by angular distance, with a size-based gate. */
 function matchByDistance(gt, tracks, fovH, width) {
   if (!gt.length || !tracks.length) {
     return { pairs: [], unmatchedGt: gt.map((_, i) => i), unmatchedTrack: tracks.map((_, i) => i), distances: [] };
@@ -141,6 +152,7 @@ export class MetricsEngine {
     this._lastUiTime = -1;
   }
 
+  /** Track settle time and overshoot for the current acquisition. */
   updateAcquisition(time, magPx, locked, tolPx) {
     if (!this.acquisition) {
       this.acquisition = {
@@ -170,6 +182,10 @@ export class MetricsEngine {
     }
   }
 
+  /**
+   * Fold one frame into the accumulators: detection score, tracking score,
+   * centre-error history and latency. See the file header for live mode.
+   */
   record(frame) {
     const {
       time,
@@ -313,6 +329,7 @@ export class MetricsEngine {
     return tracks.some((t) => t.id === trackId);
   }
 
+  /** 101-point interpolated average precision from confidence-ranked samples. */
   computeAP(time = this.time) {
     if (!this.apDirty || time - this.lastApTime < 0.45) return this.apCache;
     this.lastApTime = time;
@@ -349,6 +366,7 @@ export class MetricsEngine {
     return Math.max(1, this.gtFrames);
   }
 
+  /** All scores the telemetry panel displays, computed from the accumulators. */
   snapshot(time = this.time) {
     this.time = time;
     const precision = safeDivide(this.detTp, this.detTp + this.detFp);

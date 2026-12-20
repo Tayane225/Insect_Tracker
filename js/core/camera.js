@@ -1,3 +1,10 @@
+/*
+ * camera.js — simulated pan-tilt actuator.
+ *
+ * Velocity commands enter a latency queue; speed, acceleration and travel
+ * limits then shape the actual pose. That pose (pan/tilt) is the single
+ * source of truth shared by rendering, detection geometry and control.
+ */
 import { CAMERA } from "./constants.js";
 import { clamp } from "./utils.js";
 
@@ -32,6 +39,7 @@ export class PanTiltCamera {
     this.travelTilt = 0;
   }
 
+  /** Return to a pose and clear queued commands, velocity and travel counters. */
   reset(pan = CAMERA.defaultPan, tilt = CAMERA.defaultTilt) {
     this.pan = pan;
     this.tilt = tilt;
@@ -56,6 +64,7 @@ export class PanTiltCamera {
     this.fov = clamp(fov, 20, 90);
   }
 
+  /** Update actuator limits live (values are clamped to safe ranges). */
   configure({ maxSpeed, acceleration, latencyMs, timeConstant } = {}) {
     if (maxSpeed !== undefined) this.maxSpeed = clamp(maxSpeed, 10, 220);
     if (acceleration !== undefined) this.acceleration = clamp(acceleration, 20, 900);
@@ -63,6 +72,7 @@ export class PanTiltCamera {
     if (timeConstant !== undefined) this.timeConstant = clamp(timeConstant, 0.005, 0.2);
   }
 
+  /** Queue a velocity command; it takes effect after the actuator latency. */
   setVelocity(panVel, tiltVel, time = this.time) {
     const command = {
       pan: clamp(panVel, -this.maxSpeed, this.maxSpeed),
@@ -74,15 +84,21 @@ export class PanTiltCamera {
     this.lastCommandTime = time;
   }
 
+  /** Command zero velocity (still through the latency queue). */
   hold(time = this.time) {
     this.setVelocity(0, 0, time);
   }
 
+  /** Instantly offset the pose, clamped to travel limits (tests/step test). */
   nudge(dPan, dTilt) {
     this.pan = clamp(this.pan + dPan, this.panMin, this.panMax);
     this.tilt = clamp(this.tilt + dTilt, this.tiltMin, this.tiltMax);
   }
 
+  /**
+   * Advance one step: activate due commands, rate-limit the velocity change,
+   * integrate the pose, clamp travel, then add the tiny simulated jitter.
+   */
   update(dt, time) {
     const step = clamp(dt, 0, 0.05);
     this.time = time;
@@ -144,6 +160,7 @@ export class PanTiltCamera {
     return { pan: this.pan, tilt: this.tilt };
   }
 
+  /** Pose snapshot consumed by the UI, overlays and telemetry. */
   state(time = this.time) {
     return {
       pan: this.pan,

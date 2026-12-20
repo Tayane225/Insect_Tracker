@@ -34,10 +34,12 @@ PASSED = 0
 
 
 def log(message: str) -> None:
+    """Print one progress line immediately (unbuffered, for live CI output)."""
     print(message, flush=True)
 
 
 def require(condition: bool, message: str) -> None:
+    """Record one passing check, or abort the suite with AssertionError."""
     global PASSED
     if not condition:
         raise AssertionError(message)
@@ -46,6 +48,7 @@ def require(condition: bool, message: str) -> None:
 
 
 def server_is_up() -> bool:
+    """True when something answers HTTP 200 for /index.html on port 4173."""
     try:
         with urllib.request.urlopen(f"{BASE}/index.html", timeout=0.8) as response:
             return response.status == 200
@@ -54,6 +57,7 @@ def server_is_up() -> bool:
 
 
 def start_server() -> subprocess.Popen | None:
+    """Reuse a running server, or spawn `node server.js` and wait until ready."""
     if server_is_up():
         log("Server already running on http://127.0.0.1:4173")
         return None
@@ -81,6 +85,7 @@ def start_server() -> subprocess.Popen | None:
 
 
 def main() -> int:
+    """Run the 48 acceptance checks in headless Chromium; 0 = all passed."""
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
